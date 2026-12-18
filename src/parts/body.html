@@ -1,0 +1,40 @@
+</head>
+<body>
+<div id="base" aria-hidden="true"></div>
+<canvas id="map" aria-label="Mapa animado da viagem"></canvas>
+<div class="vig"></div>
+
+<div id="top"><div class="brand glass"><div class="logo">✈</div><div><b>Proposta de viagem</b><span>16 a 28 de setembro</span></div></div></div>
+
+<div id="clock" class="glass" aria-live="off">
+  <div class="ck-h"><span id="ckIcon"></span><span id="ckLabel">Voo</span></div>
+  <div class="ck-big" id="ckBig">0<small>min</small></div>
+  <div class="where" id="ckWhere"></div>
+  <div class="ck-bar"><i id="ckBar"></i></div>
+  <div class="ck-foot"><span id="ckSub"></span><span class="speed" id="ckSpeed">×1</span></div>
+</div>
+
+<div id="card" class="glass"></div>
+
+<div id="dock" class="glass">
+  <button id="play" aria-label="Pausar"></button>
+  <div class="chips" id="chips"></div>
+  <div id="prog"><i></i></div>
+</div>
+<div id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · OpenMapTiles</div>
+<div id="toast" class="glass"></div>
+
+<div id="start">
+  <div class="st glass">
+    <div class="logo">✈</div>
+    <h1>Califórnia • Las Vegas • Texas</h1>
+    <p>16 a 28 de setembro. Veja a viagem inteira em movimento: os voos, os hotéis, a estrada até Las Vegas e o Grand Canyon de helicóptero.</p>
+    <div class="ld"><i id="ldBar"></i></div>
+    <div class="ldt" id="ldTxt">Preparando o mapa…</div>
+    <button class="btn p" id="go">Ver minha viagem</button>
+    <small>Mapa real · tempos de carro sem trânsito</small>
+  </div>
+</div>
+
+<script>
+"use strict";

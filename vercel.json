@@ -1,0 +1,7 @@
+{
+  "buildCommand": "echo sem build",
+  "outputDirectory": "site",
+  "headers": [
+    { "source": "/(.*)", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] }
+  ]
+}

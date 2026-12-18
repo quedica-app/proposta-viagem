@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Proposta: Califórnia, Las Vegas e Texas</title>
+<meta name="claude:search" content="Proposta de viagem animada: voo direto São Paulo → Los Angeles, Santa Monica, Beverly Hills, estrada até Las Vegas, Grand Canyon de helicóptero, voo para Dallas e Fort Worth.">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<script src="vendor/maplibre-gl.js"></script>
+<style>
+:root{
+  --navy:#16324F; --orange:#E8743B; --ink:#1D2733; --muted:#6B7580;
+  --glass:rgba(255,255,255,.74); --line:rgba(22,50,79,.10);
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#AFD6F2;font-family:var(--f);color:var(--ink)}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map.drag{cursor:grabbing}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(255,255,255,0) 55%,rgba(22,50,79,.10) 100%)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.65);box-shadow:0 12px 34px rgba(22,50,79,.16),0 1px 0 rgba(255,255,255,.6) inset}
+/* top bar */
+#top{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:10px;pointer-events:none;z-index:5}
+.brand{pointer-events:auto;display:flex;align-items:center;gap:9px;padding:7px 13px 7px 7px;border-radius:999px}
+.logo{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#1F4A73,#16324F);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.5px}
+.brand b{display:block;font-size:13px;line-height:1.1}
+.brand span{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+/* clock */
+#clock{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 62px);z-index:5;width:206px;border-radius:20px;padding:12px 14px 12px;opacity:0;transform:translateY(-6px) scale(.98);transition:opacity .35s,transform .35s;pointer-events:none}
+#clock.on{opacity:1;transform:none}
+.ck-h{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:var(--navy);letter-spacing:.2px}
+.ck-h svg{width:15px;height:15px;flex:none}
+.ck-big{font-size:34px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1;margin:8px 0 4px;color:var(--ink)}
+.ck-big small{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:3px}
+.ck-sub{font-size:11.5px;color:var(--muted);line-height:1.35}
+.ck-bar{height:4px;border-radius:4px;background:rgba(22,50,79,.10);margin:9px 0 7px;overflow:hidden}
+.ck-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F29A62,var(--orange));border-radius:4px}
+.ck-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
+.speed{font-weight:700;color:var(--orange);background:rgba(232,116,59,.12);padding:2px 7px;border-radius:999px;font-variant-numeric:tabular-nums}
+.where{font-size:11.5px;font-weight:600;color:var(--navy);min-height:15px;transition:opacity .3s}
+/* card */
+#card{position:fixed;z-index:4;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 74px);border-radius:24px;padding:16px 16px 14px;max-height:52vh;overflow:auto;transition:opacity .22s ease,transform .22s ease}
+#card.out{opacity:0;transform:translateY(10px)}
+.eye{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--orange)}
+.ttl{font-size:21px;font-weight:700;letter-spacing:-.4px;margin:4px 0 3px;line-height:1.15}
+.sub{font-size:13.5px;color:#46505B;line-height:1.4}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:12px;font-weight:600;color:var(--navy);background:rgba(22,50,79,.07);padding:5px 9px;border-radius:999px}
+.tag.ok{color:#1E7A46;background:rgba(46,160,90,.12)}
+.opts{margin-top:10px;display:grid;gap:6px}
+.opt{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid var(--line);font-size:13px}
+.opt.sel{border-color:rgba(232,116,59,.55);background:rgba(232,116,59,.08)}
+.opt .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#fff;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.opt .ic svg{width:17px;height:17px}
+.opt b{display:block;font-size:13px}
+.opt span{color:var(--muted);font-size:12px}
+.opt .rt{margin-left:auto;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.opt .rt span{display:block;font-weight:500}
+.save{margin-top:9px;font-size:12.5px;color:#1E7A46;font-weight:600}
+.photo{height:118px;border-radius:16px;margin:-4px -4px 12px;overflow:hidden;position:relative;background:linear-gradient(180deg,#F6B48A 0%,#E9877A 38%,#5B5E8F 100%)}
+.photo svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%}
+.photo em{position:absolute;left:10px;top:9px;font-style:normal;font-size:10.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.28);padding:3px 8px;border-radius:999px;letter-spacing:.2px}
+.rate{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#46505B}
+.stars{color:#F4A62A;letter-spacing:1px;font-size:13px}
+.price{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.price b{font-size:19px;color:var(--ink);letter-spacing:-.3px}
+.stops{margin-top:10px;display:grid;gap:7px}
+.stop{display:flex;gap:10px;align-items:center;font-size:13px;opacity:.35;transition:opacity .4s,transform .4s;transform:translateX(-4px)}
+.stop.on{opacity:1;transform:none}
+.num{width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+.stop span{display:block;color:var(--muted);font-size:12px}
+.rows{margin-top:10px;display:grid;gap:0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.row span{color:var(--muted);font-size:12px;display:block}
+.row .v{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0 2px}
+.total b{font-size:24px;letter-spacing:-.6px}
+.total span{font-size:12px;color:var(--muted)}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;border:0;border-radius:14px;padding:13px 12px;font:600 14.5px var(--f);cursor:pointer}
+.btn.p{background:var(--orange);color:#fff;box-shadow:0 6px 16px rgba(232,116,59,.35)}
+.btn.s{background:rgba(22,50,79,.08);color:var(--navy);flex:.55}
+.note{margin-top:10px;font-size:11px;color:var(--muted);text-align:center}
+/* dock */
+#dock{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:center;gap:8px;padding:6px;border-radius:999px}
+#play{width:44px;height:44px;border-radius:50%;border:0;background:var(--navy);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+#play svg{width:18px;height:18px}
+.chips{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none;position:relative}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:1;min-width:max-content;border:0;background:transparent;border-radius:999px;padding:9px 10px;font:600 12.5px var(--f);color:#56616D;cursor:pointer;white-space:nowrap;transition:background .25s,color .25s}
+.chip.on{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(22,50,79,.12)}
+#prog{position:absolute;left:58px;right:16px;bottom:2px;height:2px;border-radius:2px;background:rgba(22,50,79,.08);overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--orange)}
+#attr{position:fixed;z-index:3;right:10px;bottom:calc(env(safe-area-inset-bottom) + 66px);font-size:9.5px;color:rgba(29,39,51,.55);pointer-events:none}
+#toast{position:fixed;z-index:9;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translate(-50%,-10px);opacity:0;padding:10px 14px;border-radius:14px;font-size:13px;font-weight:600;color:var(--navy);transition:.3s;pointer-events:none;max-width:86vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* start */
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(180deg,rgba(175,214,242,.55),rgba(22,50,79,.35));transition:opacity .6s}
+#start.hide{opacity:0;pointer-events:none}
+.st{width:min(380px,88vw);border-radius:28px;padding:26px 22px 20px;text-align:center}
+.st .logo{width:46px;height:46px;font-size:18px;margin:0 auto 12px}
+.st h1{font-size:25px;letter-spacing:-.6px;margin:0 0 6px;line-height:1.15}
+.st p{margin:0;color:#4C5763;font-size:14px;line-height:1.45}
+.ld{margin:18px 0 6px;height:5px;border-radius:5px;background:rgba(22,50,79,.1);overflow:hidden}
+.ld i{display:block;height:100%;width:0;background:var(--orange);transition:width .2s}
+.ldt{font-size:12px;color:var(--muted)}
+#go{margin-top:16px;width:100%;display:none}
+.st small{display:block;margin-top:12px;font-size:11px;color:var(--muted)}
+@media (min-width:760px){
+  #card{left:20px;right:auto;top:calc(env(safe-area-inset-top) + 66px);bottom:auto;width:360px;max-height:calc(100vh - 160px)}
+  #dock{left:50%;right:auto;transform:translateX(-50%);width:560px}
+  #clock{right:20px;top:20px;width:220px}
+  #top{left:20px;right:auto}
+  #attr{bottom:14px}
+}
+@media (prefers-reduced-motion:reduce){#card,#clock,.stop{transition:none}}
+#card{max-height:46vh;padding-bottom:0}
+.tx{font-size:14px;line-height:1.52;color:#3B4550;margin:9px 0 0}
+.tx b{color:var(--ink)}
+.li{display:grid;gap:5px;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.5);border:1px solid var(--line);font-size:13.5px;color:#2E3842}
+.hd{font-size:15px;font-weight:700;color:var(--ink);margin:14px 0 0;letter-spacing:-.2px}
+.tag.ap{color:#8A5A12;background:rgba(232,160,59,.15)}
+.photo{height:104px;background:#E9A27A}
+.cfoot{position:sticky;bottom:0;margin:12px -16px 0;padding:10px 16px calc(12px);background:linear-gradient(180deg,rgba(248,249,251,0),rgba(248,249,251,.92) 30%);display:none}
+.cfoot .btn{width:100%}
+body.held .cfoot{display:block}
+.cspace{height:14px}
+body.held .cspace{display:none}
+.hotel{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700;margin-top:2px}
+.when{font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
+@media (min-width:760px){#card{width:384px}}
+
+#base{position:fixed;inset:0;width:100%;height:100%;z-index:0;background:#eef0f2}
+#map{z-index:1}
+#attr{pointer-events:auto}#attr a{color:inherit;text-decoration:none}
+.maplibregl-canvas{outline:none}
+</style>
+</head>
+<body>
+<div id="base" aria-hidden="true"></div>
+<canvas id="map" aria-label="Mapa animado da viagem"></canvas>
+<div class="vig"></div>
+
+<div id="top"><div class="brand glass"><div class="logo">✈</div><div><b>Proposta de viagem</b><span>16 a 28 de setembro</span></div></div></div>
+
+<div id="clock" class="glass" aria-live="off">
+  <div class="ck-h"><span id="ckIcon"></span><span id="ckLabel">Voo</span></div>
+  <div class="ck-big" id="ckBig">0<small>min</small></div>
+  <div class="where" id="ckWhere"></div>
+  <div class="ck-bar"><i id="ckBar"></i></div>
+  <div class="ck-foot"><span id="ckSub"></span><span class="speed" id="ckSpeed">×1</span></div>
+</div>
+
+<div id="card" class="glass"></div>
+
+<div id="dock" class="glass">
+  <button id="play" aria-label="Pausar"></button>
+  <div class="chips" id="chips"></div>
+  <div id="prog"><i></i></div>
+</div>
+<div id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · OpenMapTiles</div>
+<div id="toast" class="glass"></div>
+
+<div id="start">
+  <div class="st glass">
+    <div class="logo">✈</div>
+    <h1>Califórnia • Las Vegas • Texas</h1>
+    <p>16 a 28 de setembro. Veja a viagem inteira em movimento: os voos, os hotéis, a estrada até Las Vegas e o Grand Canyon de helicóptero.</p>
+    <div class="ld"><i id="ldBar"></i></div>
+    <div class="ldt" id="ldTxt">Preparando o mapa…</div>
+    <button class="btn p" id="go">Ver minha viagem</button>
+    <small>Mapa real · tempos de carro sem trânsito</small>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeS=t=>(1-Math.cos(Math.PI*clamp(t,0,1)))/2;
+const RAD=Math.PI/180;
+const mx=lon=>(lon+180)/360;
+const my=lat=>{const s=Math.sin(lat*RAD);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+const W2=(lon,lat)=>({x:mx(lon),y:my(lat)});
+const fmtInt=n=>Math.round(n).toLocaleString('pt-BR');
+function fmtDur(min){min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?`${h}h${String(m).padStart(2,'0')}`:`${m} min`}
+function fmtClock(min){min=((Math.round(min)%1440)+1440)%1440;return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0')}
+
+// ---------- canvas & layout ----------
+const cv=$('#map'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,FX=0,FY=0,FYs=null,occ={l:0,t:70,r:0,b:0},occS=null;
+const desktop=()=>W>=760;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2.5);W=innerWidth;H=innerHeight;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  measure();buildCams();
+}
+function measure(){
+  const card=$('#card').getBoundingClientRect();
+  if(desktop()){occ={l:card.right+10,t:20,r:250,b:80};}
+  else{const top=58+(clockOn?0:0);occ={l:0,t:top,r:0,b:H-card.top+4};}
+}
+addEventListener('resize',()=>{resize();});
+
+// ---------- data / geometry ----------
+let D=null,G={};
+const P={GRU:W2(-46.4731,-23.4356),LAX:W2(-118.4085,33.9416),LAS:W2(-115.1537,36.0840),DFW:W2(-97.0403,32.8998)};
+function ringsPath(path,arr,ox,oy,U,close){
+  for(const r of arr){
+    if(r.length<4)continue;
+    let jump=false;for(let i=2;i<r.length;i+=2)if(Math.abs(r[i]-r[i-2])>40){jump=true;break}
+    if(jump)continue;
+    path.moveTo((mx(r[0])-ox)*U,(my(r[1])-oy)*U);
+    for(let i=2;i<r.length;i+=2)path.lineTo((mx(r[i])-ox)*U,(my(r[i+1])-oy)*U);
+    if(close)path.closePath();
+  }
+  return path;
+}
+function layer(arrs,ox,oy,U,close){const p=new Path2D();for(const a of arrs)ringsPath(p,a,ox,oy,U,close);return {p,ox,oy,U}}
+function bboxW(b){return {x0:mx(b[0]),x1:mx(b[2]),y0:my(b[3]),y1:my(b[1])}}
+function gc(a,b,n){ // great circle between lon/lat pairs -> world pts
+  const v=(lon,lat)=>[Math.cos(lat*RAD)*Math.cos(lon*RAD),Math.cos(lat*RAD)*Math.sin(lon*RAD),Math.sin(lat*RAD)];
+  const A=v(a[0],a[1]),B=v(b[0],b[1]);const d=Math.acos(clamp(A[0]*B[0]+A[1]*B[1]+A[2]*B[2],-1,1));
+  const out=[];for(let i=0;i<=n;i++){const t=i/n,s1=Math.sin((1-t)*d)/Math.sin(d),s2=Math.sin(t*d)/Math.sin(d);
+    const x=s1*A[0]+s2*B[0],y=s1*A[1]+s2*B[1],z=s1*A[2]+s2*B[2];
+    out.push(W2(Math.atan2(y,x)/RAD,Math.atan2(z,Math.hypot(x,y))/RAD));}
+  out.km=d*6371;return out;
+}
+function mkPath(pts,uniform){ // cumulative param
+  const c=[0];for(let i=1;i<pts.length;i++){c.push(c[i-1]+(uniform?1:Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y)));}
+  const L=c[c.length-1];return {pts,c:c.map(v=>v/L)};
+}
+function at(path,f){
+  f=clamp(f,0,1);const c=path.c,p=path.pts;let lo=0,hi=c.length-1;
+  while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=f)lo=m;else hi=m;}
+  const t=c[hi]===c[lo]?0:(f-c[lo])/(c[hi]-c[lo]);
+  return {x:lerp(p[lo].x,p[hi].x,t),y:lerp(p[lo].y,p[hi].y,t),i:lo};
+}
+function headAt(path,f){const e=.004;const a=at(path,Math.min(f,1-e)),b=at(path,Math.min(f,1-e)+e);return Math.atan2(b.y-a.y,b.x-a.x)}
+function fracOf(path,pt){let best=1e9,bi=0;path.pts.forEach((q,i)=>{const d=(q.x-pt.x)**2+(q.y-pt.y)**2;if(d<best){best=d;bi=i}});return path.c[bi]}
+function flat2pts(a){const o=[];for(let i=0;i<a.length;i+=2)o.push(W2(a[i],a[i+1]));return o}
+const ROUTES={"drvLA":[[-118.40825,33.94403],[-118.40806,33.94275],[-118.40789,33.94252],[-118.40763,33.94243],[-118.39791,33.94348],[-118.39737,33.94391],[-118.39732,33.9445],[-118.39745,33.94475],[-118.39775,33.94498],[-118.39841,33.94509],[-118.39874,33.94495],[-118.39884,33.94467],[-118.3987,33.94438],[-118.39827,33.94418],[-118.39753,33.94412],[-118.39687,33.94435],[-118.39572,33.94452],[-118.39546,33.94447],[-118.39525,33.9443],[-118.39522,33.94411],[-118.39536,33.94391],[-118.39561,33.94381],[-118.39589,33.94387],[-118.39612,33.94434],[-118.39614,33.95131],[-118.39645,33.9522],[-118.39704,33.95276],[-118.3979,33.95319],[-118.39868,33.95332],[-118.41016,33.95333],[-118.41187,33.95367],[-118.41289,33.95409],[-118.41373,33.95459],[-118.41442,33.95514],[-118.41924,33.95974],[-118.42352,33.96495],[-118.42432,33.96543],[-118.4255,33.96576],[-118.42599,33.96599],[-118.42672,33.96656],[-118.4301,33.97197],[-118.43024,33.97201],[-118.43076,33.97283],[-118.43075,33.97305],[-118.43129,33.97367],[-118.43144,33.97374],[-118.43275,33.97567],[-118.43371,33.97657],[-118.43658,33.9785],[-118.43662,33.97864],[-118.43865,33.98024],[-118.44024,33.98179],[-118.44123,33.9829],[-118.44304,33.98522],[-118.44321,33.98526],[-118.44424,33.98665],[-118.44693,33.9896],[-118.44782,33.99045],[-118.44932,33.99222],[-118.45017,33.99281],[-118.45253,33.99397],[-118.47021,34.00249],[-118.47116,34.0031],[-118.47524,34.00609],[-118.48298,34.01232],[-118.48523,34.01115],[-118.49139,34.00681],[-118.4946,34.00986],[-118.49486,34.00964],[-118.49498,34.00964]],"drvBH":[[-118.49498,34.00964],[-118.49486,34.00964],[-118.49382,34.01049],[-118.49296,34.00976],[-118.49068,34.01164],[-118.48608,34.01452],[-118.48255,34.01688],[-118.47601,34.02217],[-118.4752,34.02264],[-118.47406,34.02312],[-118.46257,34.02624],[-118.45632,34.02757],[-118.45514,34.02769],[-118.45263,34.02758],[-118.45124,34.02768],[-118.44259,34.02985],[-118.4415,34.03006],[-118.43815,34.03024],[-118.4374,34.03041],[-118.43691,34.03063],[-118.43619,34.03124],[-118.43578,34.032],[-118.43571,34.03286],[-118.43598,34.03361],[-118.4374,34.03517],[-118.43809,34.03632],[-118.43832,34.03642],[-118.43908,34.03802],[-118.43966,34.03896],[-118.44352,34.04349],[-118.4441,34.04454],[-118.44515,34.04602],[-118.44599,34.04699],[-118.44592,34.04711],[-118.43614,34.04986],[-118.43473,34.05027],[-118.43412,34.05055],[-118.42565,34.05634],[-118.41656,34.06233],[-118.41502,34.06348],[-118.41477,34.06389],[-118.41429,34.06439],[-118.41044,34.06704],[-118.40785,34.0671],[-118.40602,34.06703],[-118.39997,34.06706],[-118.40072,34.06782]],"drvFW":[[-97.0403,32.89982],[-97.04002,32.89998],[-97.04014,32.90098],[-97.04113,32.90104],[-97.0414,32.90087],[-97.04142,32.88522],[-97.04189,32.88288],[-97.04192,32.87832],[-97.04161,32.87698],[-97.04151,32.86958],[-97.04185,32.86563],[-97.0412,32.86188],[-97.04099,32.84453],[-97.04145,32.84224],[-97.0423,32.84053],[-97.04383,32.83916],[-97.04542,32.8384],[-97.04691,32.8381],[-97.04846,32.8381],[-97.05339,32.83929],[-97.05569,32.83945],[-97.05769,32.83916],[-97.06293,32.83766],[-97.06622,32.83729],[-97.07179,32.8374],[-97.08149,32.83885],[-97.08295,32.83894],[-97.08441,32.83884],[-97.08916,32.83792],[-97.0911,32.8378],[-97.12244,32.83782],[-97.12809,32.83692],[-97.14341,32.83698],[-97.14537,32.83717],[-97.14646,32.83745],[-97.15129,32.83953],[-97.1543,32.84016],[-97.16081,32.8402],[-97.167,32.8398],[-97.18135,32.83993],[-97.18477,32.83964],[-97.19305,32.83823],[-97.19541,32.83715],[-97.19802,32.83496],[-97.19969,32.83396],[-97.20292,32.83289],[-97.20515,32.83261],[-97.21428,32.83294],[-97.21685,32.83331],[-97.22037,32.83459],[-97.22651,32.83799],[-97.22868,32.839],[-97.23126,32.83973],[-97.23524,32.84028],[-97.2531,32.84028],[-97.26499,32.83952],[-97.29213,32.83957],[-97.29814,32.83944],[-97.30879,32.83965],[-97.31028,32.83924],[-97.31154,32.83847],[-97.31242,32.83739],[-97.31283,32.83618],[-97.31304,32.8199],[-97.31351,32.81626],[-97.31493,32.80986],[-97.31576,32.8077],[-97.31721,32.80523],[-97.32111,32.80057],[-97.3222,32.7983],[-97.32275,32.79554],[-97.3231,32.79529],[-97.32565,32.79524],[-97.3491,32.79521],[-97.34914,32.79169],[-97.34847,32.79174],[-97.34831,32.79127]],"drvLV":[[-118.40072,34.06782],[-118.39951,34.06922],[-118.39753,34.06706],[-118.38371,34.06704],[-118.37622,34.06518],[-118.37641,34.04256],[-118.37767,34.03625],[-118.37908,34.03619],[-118.37721,34.03664],[-118.36037,34.03371],[-118.3278,34.03523],[-118.3144,34.03679],[-118.28588,34.03664],[-118.27408,34.03783],[-118.24652,34.02435],[-118.24312,34.02359],[-118.22344,34.03021],[-118.2204,34.03458],[-118.21913,34.03982],[-118.21482,34.04662],[-118.21285,34.05417],[-118.20659,34.05345],[-118.19769,34.05537],[-118.18496,34.05542],[-118.17134,34.06125],[-118.16331,34.06155],[-118.14426,34.07119],[-118.05373,34.07225],[-118.04386,34.06889],[-118.03553,34.0679],[-118.02283,34.06789],[-118.01559,34.06527],[-118.00838,34.06387],[-117.94089,34.07229],[-117.87148,34.07167],[-117.86684,34.07113],[-117.85856,34.06791],[-117.83974,34.06868],[-117.82681,34.06405],[-117.81855,34.06348],[-117.80817,34.06453],[-117.7923,34.07157],[-117.788,34.07264],[-117.7769,34.07272],[-117.76378,34.07082],[-117.75955,34.07106],[-117.73246,34.08138],[-117.69981,34.08182],[-117.68347,34.0872],[-117.64534,34.08731],[-117.6371,34.0853],[-117.61142,34.07059],[-117.60449,34.06816],[-117.54813,34.06687],[-117.54577,34.06748],[-117.54416,34.07],[-117.54433,34.08982],[-117.5428,34.09469],[-117.53984,34.09926],[-117.45576,34.16935],[-117.44047,34.17843],[-117.42093,34.19358],[-117.41427,34.20459],[-117.41,34.22065],[-117.40986,34.224],[-117.4113,34.22633],[-117.43763,34.24723],[-117.44609,34.25167],[-117.44879,34.25439],[-117.44988,34.25791],[-117.44947,34.27356],[-117.45189,34.27977],[-117.45147,34.28871],[-117.45222,34.29186],[-117.46035,34.30245],[-117.468,34.30624],[-117.47941,34.31672],[-117.48207,34.32457],[-117.48215,34.33222],[-117.48109,34.33585],[-117.4787,34.33836],[-117.47557,34.33987],[-117.4649,34.33991],[-117.45842,34.34081],[-117.44553,34.34519],[-117.44152,34.34774],[-117.43918,34.35057],[-117.43555,34.35955],[-117.40431,34.39587],[-117.34005,34.47804],[-117.32448,34.50256],[-117.31861,34.52296],[-117.31063,34.53842],[-117.29103,34.55159],[-117.28469,34.56262],[-117.26172,34.58803],[-117.21705,34.64534],[-117.20985,34.66798],[-117.2099,34.67138],[-117.21286,34.68246],[-117.2124,34.68776],[-117.1943,34.72179],[-117.16493,34.7543],[-117.099,34.80795],[-117.09563,34.81586],[-117.08145,34.8649],[-117.07856,34.86876],[-117.06284,34.88251],[-117.05851,34.88421],[-117.04467,34.88589],[-117.00916,34.88627],[-117.00599,34.88767],[-116.98337,34.90409],[-116.97066,34.90826],[-116.92485,34.90142],[-116.89793,34.90099],[-116.82503,34.91096],[-116.80582,34.91081],[-116.72343,34.92792],[-116.68246,34.94698],[-116.56149,34.99981],[-116.47119,35.03247],[-116.40005,35.07842],[-116.38692,35.07946],[-116.37533,35.08365],[-116.3376,35.08792],[-116.32913,35.08681],[-116.3235,35.08726],[-116.31726,35.0886],[-116.29324,35.09798],[-116.26902,35.10027],[-116.26174,35.10284],[-116.21388,35.13103],[-116.16376,35.18529],[-116.15444,35.19264],[-116.14969,35.19452],[-116.12768,35.19717],[-116.12177,35.19998],[-116.11898,35.20307],[-116.09118,35.25023],[-116.08761,35.25406],[-116.05173,35.27676],[-116.04329,35.28543],[-115.91282,35.36731],[-115.82992,35.39305],[-115.79152,35.40255],[-115.5899,35.47329],[-115.57208,35.47462],[-115.56032,35.47178],[-115.525,35.46775],[-115.51396,35.46801],[-115.50694,35.46992],[-115.50277,35.47013],[-115.48317,35.46473],[-115.47635,35.46178],[-115.47158,35.46101],[-115.46513,35.46223],[-115.45193,35.46987],[-115.44777,35.47489],[-115.38801,35.61438],[-115.37608,35.68334],[-115.35419,35.74491],[-115.29712,35.82297],[-115.22152,35.88985],[-115.18387,35.94416],[-115.18194,35.95198],[-115.18076,35.98464],[-115.1803,36.09888],[-115.1796,36.10061],[-115.17283,36.10077],[-115.173,36.10654],[-115.17609,36.10726]]};
+const LL=a=>a.map(([lo,la])=>W2(lo,la));
+function smoothPts(pts,n=8){
+  const out=[];for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+    for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;
+      out.push({x:.5*(2*p1.x+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
+                y:.5*(2*p1.y+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3)})}}
+  out.push(pts[pts.length-1]);return out}
+const HT={SHU:[-118.4960,34.0090,'Shutters on the Beach'],MAY:[-118.4006,34.0679,'The Maybourne Beverly Hills'],ARIA:[-115.1767,36.1072,'ARIA Resort & Casino'],DRO:[-97.3486,32.7912,'Hotel Drover']};
+const SPOTS={
+ pier:['Santa Monica Pier',-118.4994,34.0100,13.3,19,'u'],
+ prom:['Third Street Promenade',-118.4958,34.0166,13.3,19,'r'],
+ venice:['Venice',-118.4745,33.9862,11.4,15,'l'],
+ abbot:['Abbot Kinney',-118.4648,33.9918,11.4,15,'r'],
+ malibu:['Malibu',-118.6800,34.0372,8.8,13,'r'],
+ cam:['Camarillo Premium Outlets',-119.0007,34.2170,8.6,13,'r'],
+ rodeo:['Rodeo Drive',-118.4032,34.0713,13.1,19,'l'],
+ sunset:['Sunset Boulevard',-118.3880,34.0905,11.1,15,'l'],
+ weho:['West Hollywood',-118.3617,34.0880,11.1,15,'r'],
+ holly:['Hollywood',-118.3267,34.1016,10.9,15,'r'],
+ crys:['The Shops at Crystals',-115.1732,36.1092,13.4,19,'l'],
+ nout:['Las Vegas North Premium Outlets',-115.1555,36.1673,10.9,15,'r'],
+ sout:['Las Vegas South Premium Outlets',-115.1765,36.0549,10.9,15,'r'],
+ hoover:['Represa Hoover',-114.7377,36.0160,7.6,13,'u'],
+ gcw:['Grand Canyon West',-113.8113,36.0119,7.6,13,'l'],
+ mule:['Mule Alley',-97.3466,32.7907,15.2,19,'r'],
+ cow:['Cowtown Coliseum',-97.3476,32.7892,15.2,19,'l'],
+ bbob:["Billy Bob's Texas",-97.3460,32.7874,15.2,19,'r']
+};
+const sp=k=>W2(SPOTS[k][1],SPOTS[k][2]);
+const SPREV={pier:['sm',.08],prom:['sm',.14],venice:['sm',.52],abbot:['sm',.56],malibu:['sm',.74],cam:['sm',.8],rodeo:['bh',.1],sunset:['bh',.55],weho:['bh',.6],holly:['bh',.66],crys:['lv',.12],nout:['lv',.6],sout:['lv',.66],hoover:['heli',.2],gcw:['heli',.44],mule:['fw',.42],cow:['fw',.5],bbob:['fw',.58]};
+const I15=[[-117.5,34.07],[-117.47,34.15],[-117.45,34.2],[-117.43,34.32],[-117.36,34.45],[-117.30,34.54],[-117.2,34.68],[-117.1,34.8],[-117.02,34.9],[-116.8,35.03],[-116.5,35.18],[-116.25,35.24],[-116.07,35.27],[-115.9,35.35],[-115.75,35.43],[-115.55,35.53],[-115.39,35.61],[-115.3,35.72],[-115.25,35.85],[-115.19,36.0],[-115.185,36.06],[-115.18,36.10]];
+const ROADS=[
+ ['fwy',[[-118.39,33.90],[-118.40,33.94],[-118.405,33.96],[-118.42,34.0],[-118.445,34.06],[-118.475,34.12],[-118.47,34.16],[-118.47,34.24]]],
+ ['fwy',[[-118.497,34.0118],[-118.47,34.024],[-118.43,34.03],[-118.39,34.034],[-118.35,34.035],[-118.30,34.037],[-118.27,34.036],[-118.235,34.047],[-118.20,34.055],[-118.15,34.062],[-118.05,34.07],[-117.9,34.07],[-117.75,34.07],[-117.6,34.07],[-117.5,34.07],[-117.35,34.07],[-117.2,34.05],[-117.0,33.95],[-116.6,33.88],[-116.2,33.75]]],
+ ['fwy',[[-118.24,34.055],[-118.27,34.072],[-118.32,34.10],[-118.35,34.125],[-118.38,34.14],[-118.45,34.157],[-118.55,34.17],[-118.7,34.16],[-118.85,34.16],[-119.0,34.21],[-119.2,34.22],[-119.3,34.28]]],
+ ['fwy',[[-118.28,33.80],[-118.28,33.93],[-118.28,34.0],[-118.27,34.04],[-118.25,34.06],[-118.2,34.13]]],
+ ['fwy',[[-118.2,33.78],[-118.19,33.9],[-118.17,34.0],[-118.2,34.04],[-118.22,34.06],[-118.26,34.12],[-118.35,34.2],[-118.45,34.3]]],
+ ['fwy',[[-117.17,33.40],[-117.30,33.70],[-117.40,33.95],[-117.5,34.07]].concat(I15,[[-115.16,36.16],[-115.14,36.20],[-115.06,36.27],[-114.9,36.45],[-114.5,36.7],[-114.0,37.0]])],
+ ['fwy',[[-117.02,34.9],[-116.5,34.84],[-116.0,34.75],[-115.4,34.83],[-114.8,34.85],[-114.3,35.05],[-114.0,35.2],[-113.0,35.2],[-112.0,35.25]]],
+ ['fwy',[[-115.06,36.27],[-115.0,36.15],[-114.98,36.05],[-114.85,35.98],[-114.72,36.0],[-114.55,35.85],[-114.4,35.6],[-114.05,35.19]]],
+ ['st',[[-118.497,34.012],[-118.52,34.03],[-118.56,34.038],[-118.63,34.037],[-118.68,34.035],[-118.78,34.026],[-118.85,34.03],[-118.95,34.06],[-119.05,34.09]]],
+ ['st',[[-118.5036,34.0196],[-118.49,34.027],[-118.475,34.036],[-118.46,34.045],[-118.445,34.056],[-118.43,34.062],[-118.415,34.066],[-118.40,34.068],[-118.37,34.062],[-118.34,34.062],[-118.30,34.062],[-118.27,34.058],[-118.255,34.05]]],
+ ['st',[[-118.55,34.04],[-118.50,34.07],[-118.46,34.075],[-118.42,34.083],[-118.39,34.09],[-118.36,34.097],[-118.33,34.098],[-118.30,34.098],[-118.26,34.075],[-118.24,34.06]]],
+ ['st',[[-118.418,33.955],[-118.43,33.97],[-118.444,33.985],[-118.458,33.999],[-118.468,34.009],[-118.478,34.02],[-118.49,34.03]]],
+ ['st',[[-118.4985,34.008],[-118.49,34.0105],[-118.475,34.014],[-118.45,34.022],[-118.42,34.033],[-118.39,34.042],[-118.36,34.048]]],
+ ['st',[[-118.5036,34.0196],[-118.5005,34.0145],[-118.4975,34.0100],[-118.4930,34.0040],[-118.488,33.997]]],
+ ['st',[[-118.4985,34.0165],[-118.4930,34.0128],[-118.4880,34.0090]]],
+ ['st',[[-118.4003,34.0630],[-118.4027,34.0670],[-118.4050,34.0715],[-118.4080,34.0760]]],
+ ['st',[[-115.175,36.02],[-115.173,36.06],[-115.172,36.08],[-115.171,36.10],[-115.168,36.115],[-115.163,36.13],[-115.155,36.145],[-115.145,36.16],[-115.14,36.175]]],
+ ['st',[[-115.26,36.1145],[-115.17,36.1145],[-115.08,36.1145]]],
+ ['st',[[-115.26,36.1003],[-115.17,36.1003],[-115.08,36.1003]]],
+ ['st',[[-115.24,36.0845],[-115.17,36.0845],[-115.08,36.0845]]],
+ ['st',[[-115.24,36.1290],[-115.17,36.1290],[-115.08,36.1290]]],
+ ['fwy',[[-115.32,36.04],[-115.20,36.04],[-115.13,36.04],[-115.08,36.055],[-115.03,36.07]]],
+ ['fwy',[[-115.30,36.21],[-115.20,36.18],[-115.15,36.17],[-115.12,36.165],[-115.07,36.14],[-115.03,36.10],[-114.98,36.05]]],
+ ['fwy',[[-97.32,32.55],[-97.32,32.70],[-97.32,32.75],[-97.31,32.78],[-97.31,32.85],[-97.32,32.95],[-97.33,33.1]]],
+ ['fwy',[[-97.55,32.70],[-97.40,32.735],[-97.34,32.745],[-97.32,32.745],[-97.25,32.75],[-97.10,32.755],[-96.95,32.765],[-96.85,32.775],[-96.80,32.78],[-96.65,32.80]]],
+ ['fwy',[[-97.31,32.77],[-97.25,32.80],[-97.18,32.83],[-97.10,32.86],[-97.06,32.88],[-97.03,32.91],[-97.0,32.95]]],
+ ['fwy',[[-96.80,32.55],[-96.80,32.70],[-96.80,32.78],[-96.82,32.85],[-96.90,32.95],[-97.0,33.05]]],
+ ['fwy',[[-97.43,32.70],[-97.44,32.80],[-97.40,32.85],[-97.30,32.865],[-97.20,32.85],[-97.17,32.78],[-97.20,32.70],[-97.32,32.665],[-97.43,32.70]]],
+ ['st',[[-97.33,32.755],[-97.338,32.765],[-97.345,32.775],[-97.3486,32.785],[-97.3488,32.7950],[-97.3492,32.8050]]],
+ ['loc',[[-97.3540,32.7893],[-97.3486,32.7893],[-97.3440,32.7893],[-97.3410,32.7895]]],
+ ['loc',[[-97.3500,32.7868],[-97.3470,32.7869],[-97.3430,32.7871]]],
+ ['loc',[[-97.3486,32.7905],[-97.3468,32.7905],[-97.3452,32.7905]]],
+ ['loc',[[-97.3470,32.7893],[-97.3468,32.7880],[-97.3466,32.7866]]],
+ ['loc',[[-97.3520,32.7925],[-97.3486,32.7925],[-97.3450,32.7925]]]
+];
+const MEAD=[[-114.735,36.015],[-114.78,36.06],[-114.86,36.10],[-114.85,36.15],[-114.76,36.165],[-114.65,36.145],[-114.52,36.135],[-114.40,36.115],[-114.28,36.105],[-114.15,36.11],[-114.05,36.115],[-114.05,36.095],[-114.15,36.085],[-114.28,36.075],[-114.40,36.085],[-114.52,36.10],[-114.62,36.11],[-114.72,36.12],[-114.79,36.105],[-114.80,36.07],[-114.76,36.04]];
+const COLO=[[-112.9,36.32],[-113.1,36.27],[-113.25,36.22],[-113.4,36.2],[-113.55,36.16],[-113.65,36.11],[-113.74,36.05],[-113.82,36.02],[-113.9,36.03],[-113.97,36.07],[-114.05,36.105]];
+const RIVERS2=[COLO,[[-97.48,32.70],[-97.40,32.73],[-97.36,32.755],[-97.345,32.768],[-97.33,32.768],[-97.31,32.764],[-97.28,32.77],[-97.22,32.79],[-97.1,32.8],[-96.95,32.79],[-96.82,32.77],[-96.7,32.72]],[[-97.362,32.800],[-97.356,32.795],[-97.3505,32.7905],[-97.346,32.787],[-97.338,32.782],[-97.33,32.776]],[[-118.17,34.20],[-118.30,34.15],[-118.24,34.07],[-118.23,34.03],[-118.20,33.90],[-118.20,33.77]]];
+function band(pts,w){ // offset polyline both sides in world units
+  const L=[],R=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;const ww=w*(0.65+0.35*Math.sin(i*1.7));L.push({x:pts[i].x-dy/n*ww,y:pts[i].y+dx/n*ww});R.push({x:pts[i].x+dy/n*ww,y:pts[i].y-dx/n*ww})}
+  return L.concat(R.reverse())}
+function buildTrip(){
+  G.f1=gc([-46.4731,-23.4356],[-118.4085,33.9416],300);G.f1P=mkPath(G.f1,true);
+  G.f2=gc([-115.1537,36.0840],[-97.0403,32.8998],160);G.f2P=mkPath(G.f2,true);
+  G.drvLA=smoothPts(LL(ROUTES.drvLA),2);G.drvLAP=mkPath(G.drvLA);
+  G.drvBH=smoothPts(LL(ROUTES.drvBH),2);G.drvBHP=mkPath(G.drvBH);
+  G.drvLV=smoothPts(LL(ROUTES.drvLV),2);G.drvLVP=mkPath(G.drvLV);
+  G.heli=smoothPts(LL([[-115.1700,36.0640],[-115.05,36.05],[-114.90,36.03],[-114.7377,36.0160],[-114.6,36.07],[-114.4,36.09],[-114.15,36.08],[-113.95,36.03],[-113.8113,36.0119],[-113.95,36.13],[-114.2,36.17],[-114.5,36.18],[-114.8,36.14],[-115.0,36.09],[-115.1700,36.0640]]),10);G.heliP=mkPath(G.heli);
+  G.drvFW=smoothPts(LL(ROUTES.drvFW),2);G.drvFWP=mkPath(G.drvFW);
+  G.roads=ROADS.map(([k,a])=>({k,p:LL(a)}));
+  G.mead=LL(MEAD);G.rivers2=RIVERS2.map(LL);
+  const colo=smoothPts(LL(COLO),6);G.canyon=band(colo,.00012);G.canyon2=band(colo,.00006);
+  const call=(path,arr)=>arr.map(([t,lo,la])=>({t,p:W2(lo,la),f:fracOf(path,W2(lo,la))}));
+  G.cLA=call(G.drvLAP,[["Sepulveda Boulevard",-118.3961,33.9480],["Lincoln Boulevard",-118.4442,33.9867],["Pico Boulevard",-118.4884,34.0091]]);
+  G.cBH=call(G.drvBHP,[["Santa Monica Freeway",-118.4650,34.0252],["Santa Monica Boulevard",-118.4300,34.0539],["Wilshire Boulevard",-118.4060,34.0670]]);
+  G.cLV=call(G.drvLVP,[["Interstate 10",-117.9,34.07],["Cajon Pass",-117.43,34.32],["Barstow",-117.02,34.9],["Deserto de Mojave",-116.07,35.27],["Entrando em Nevada",-115.39,35.61],["Las Vegas Strip",-115.18,36.10]]);
+  G.cHeli=call(G.heliP,[["Lago Mead",-114.4,36.09],["Rio Colorado",-113.95,36.03],["Voltando para Las Vegas",-114.5,36.18]]);
+  G.cFW=call(G.drvFWP,[["Airport Freeway",-97.0800,32.8389],["Interstate 820",-97.2550,32.8402],["Stockyards",-97.3350,32.7952]]);
+  for(const k in HT)P[k]=W2(HT[k][0],HT[k][1]);
+}
+
+function build(){
+  const U0=1024;
+  const world=new Path2D();ringsPath(world,D.world.o,0,0,U0,true);ringsPath(world,D.world.h,0,0,U0,true);
+  G.world={p:world,ox:0,oy:0,U:U0};
+  G.lakes=layer([D.lakes],0,0,U0,true);
+  G.rivers=layer([D.rivers],0,0,U0,false);
+  G.borders=layer([D.borders],0,0,U0,false);
+  G.states=layer([D.states],0,0,U0,false);
+  G.det=D.det.map(d=>{const b=bboxW(d.bbox),U=1<<16;const p=new Path2D();ringsPath(p,d.o,b.x0,b.y0,U,true);ringsPath(p,d.h,b.x0,b.y0,U,true);return {p,ox:b.x0,oy:b.y0,U,b}});
+  const lb=bboxW(D.la.bbox);G.laB=lb;G.la=layer([D.la.rings],lb.x0,lb.y0,1<<21,true);
+  buildTrip();
+}
+
+// ---------- camera ----------
+let cam={x:.3,y:.5,z:2,b:0};
+const K=z=>256*Math.pow(2,z);
+function fitCam(pts,pad=46,b=0){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+  const o=occS||occ;const aw=Math.max(80,W-o.l-o.r-pad*2),ah=Math.max(80,H-o.t-o.b-pad*2);
+  const k=Math.min(aw/Math.max(x1-x0,1e-9),ah/Math.max(y1-y0,1e-9));
+  return {x:(x0+x1)/2,y:(y0+y1)/2,z:Math.log2(k/256),b};
+}
+function flyTo(a,b,t){ // van Wijk & Nuij smooth zoom+pan
+  const rho=1.42,w0=W/K(a.z),w1=W/K(b.z),dx=b.x-a.x,dy=b.y-a.y,u1=Math.hypot(dx,dy);
+  const bb=a.b+(b.b-a.b)*t;
+  if(u1<1e-12){const z=lerp(a.z,b.z,t);return {x:a.x,y:a.y,z,b:bb}}
+  const r=i=>{const w=i?w1:w0;const v=(w1*w1-w0*w0+(i?-1:1)*rho**4*u1*u1)/(2*w*rho*rho*u1);return Math.log(Math.sqrt(v*v+1)-v)};
+  const r0=r(0),r1=r(1),S=(r1-r0)/rho,s=t*S;
+  const u=w0/(rho*rho)*Math.cosh(r0)*Math.tanh(rho*s+r0)-w0/(rho*rho)*Math.sinh(r0);
+  const w=w0*Math.cosh(r0)/Math.cosh(rho*s+r0);
+  return {x:a.x+dx/u1*u,y:a.y+dy/u1*u,z:Math.log2(W/w/256),b:bb};
+}
+function mixCam(a,b,t){return {x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),z:lerp(a.z,b.z,t),b:lerp(a.b,b.b,t)}}
+function project(wx,wy,c=cam){const k=K(c.z),dx=(wx-c.x)*k,dy=(wy-c.y)*k,t=-c.b*RAD,co=Math.cos(t),si=Math.sin(t);return {x:FX+co*dx-si*dy,y:FY+si*dx+co*dy}}
+function unproject(sx,sy,c=cam){const k=K(c.z),t=c.b*RAD,co=Math.cos(t),si=Math.sin(t),dx=sx-FX,dy=sy-FY;return {x:c.x+(co*dx-si*dy)/k,y:c.y+(si*dx+co*dy)/k}}
+// ---------- camera ----------
+let C={};
+function buildCams(){
+  if(!G.f1)return;
+  C.tripPts=[P.GRU,P.LAX,P.LAS,P.DFW,...G.f1.filter((_,i)=>i%15==0)];C.trip=fitCam(C.tripPts,34);
+  C.gru={...P.GRU,z:8.2,b:0};C.laxW={...P.LAX,z:9.2,b:0};
+  C.f1fit=fitCam(G.f1,34);
+  C.drvLA=fitCam(G.drvLA,56);
+  C.shu={...P.SHU,z:14.5,b:0};
+  C.smAll=fitCam([P.SHU,sp('venice'),sp('malibu'),sp('cam'),sp('pier')],84);
+  C.drvBH=fitCam(G.drvBH,56);
+  C.may={...P.MAY,z:14.7,b:0};
+  C.bhAll=fitCam([P.MAY,sp('sunset'),sp('weho'),sp('holly'),sp('rodeo')],84);
+  C.lvFit=fitCam(G.drvLV,46);
+  C.lvStart={...G.drvLV[0],z:12.3,b:0};
+  C.aria={...P.ARIA,z:14.7,b:0};
+  C.lvAll=fitCam([P.ARIA,sp('nout'),sp('sout')],84);
+  C.heliFit=fitCam(G.heli,56);
+  C.las={...P.LAS,z:10.2,b:0};C.dfwW={...P.DFW,z:10.6,b:0};
+  C.f2fit=fitCam(G.f2,46);
+  C.drvFW=fitCam(G.drvFW,56);
+  C.fwAll=fitCam([P.DRO,W2(-97.3486,32.7960),sp('mule'),sp('cow'),sp('bbob')],90);
+}
+
+// ---------- timeline ----------
+const T0={f1:735,drvLA:20,drvBH:16,drvLV:310,heli:210,f2:175,drvFW:35};
+const SC=[
+ {id:'intro',d:3.8,ch:0,card:'intro',hold:1},
+ {id:'toGRU',d:2.6,ch:1,card:'f1'},
+ {id:'f1',d:11,ch:1,card:'f1'},
+ {id:'land',d:2.6,ch:2,card:'sm'},
+ {id:'drvLA',d:4.6,ch:2,card:'sm'},
+ {id:'sm',d:8,ch:2,card:'sm',hold:1},
+ {id:'toBH',d:2.2,ch:3,card:'bh'},
+ {id:'drvBH',d:4,ch:3,card:'bh'},
+ {id:'bh',d:7,ch:3,card:'bh',hold:1},
+ {id:'toLV',d:2.4,ch:4,card:'lvd'},
+ {id:'drvLV',d:8.5,ch:4,card:'lvd'},
+ {id:'lv',d:7,ch:4,card:'lv',hold:1},
+ {id:'toHeli',d:2.2,ch:5,card:'gc'},
+ {id:'heli',d:9.5,ch:5,card:'gc',hold:1},
+ {id:'toLAS',d:2.4,ch:6,card:'f2'},
+ {id:'f2',d:6.5,ch:6,card:'f2'},
+ {id:'landD',d:2.4,ch:6,card:'fw'},
+ {id:'drvFW',d:4.6,ch:6,card:'fw'},
+ {id:'fw',d:6.5,ch:6,card:'fw',hold:1},
+ {id:'toSum',d:3.6,ch:7,card:'sum'},
+ {id:'sum',d:2.6,ch:7,card:'sum',hold:1}
+];
+let acc=0;SC.forEach(s=>{s.t0=acc;acc+=s.d});const TOTAL=acc;
+const CHN=[["Início",'intro'],["Voo",'toGRU'],["Santa Monica",'land'],["Beverly Hills",'toBH'],["Las Vegas",'toLV'],["Grand Canyon",'toHeli'],["Texas",'toLAS'],["Resumo",'toSum']];
+let T=0,playing=false,started=false,free=null,blend=null,lastNow=0,held=false;
+function sceneAt(t){let i=SC.length-1;for(let k=0;k<SC.length;k++){if(t<SC[k].t0+SC[k].d){i=k;break}}const s=SC[i];return {s,i,p:clamp((t-s.t0)/s.d,0,1)}}
+const S=id=>SC.find(s=>s.id===id);
+function endCam(id){return camFor(S(id).t0+S(id).d-1e-6)}
+function flightCam(path,fit,p,zA,zB){
+  const f=easeS(p),pl=at(path,f);
+  const out=ss(0,.26,p)*(1-ss(.74,1,p));
+  const zMin=Math.min(fit.z-.15,Math.min(zA,zB)-.3);
+  const zb=lerp(zA,zB,ss(.6,1,p));
+  const z=lerp(zb,zMin,out);
+  const o3=out*out*out;
+  return {x:lerp(pl.x,fit.x,o3),y:lerp(pl.y,fit.y,o3),z,b:0};
+}
+function driveCam(path,fit,p,w){const car=at(path,easeS(p));const k=w*ss(.05,1,p);return {x:lerp(fit.x,car.x,k),y:lerp(fit.y,car.y,k),z:fit.z+.45*ss(.1,1,p),b:0}}
+function twoStep(from,close,all,p){if(p<.34)return mixCam(from,close,easeIO(ss(0,.28,p)));return flyTo(close,all,easeIO(ss(.36,.94,p)))}
+function camFor(t){
+  const {s,p}=sceneAt(t);
+  switch(s.id){
+    case 'intro':return mixCam({...C.trip,z:C.trip.z-.45},C.trip,easeS(p));
+    case 'toGRU':return flyTo(C.trip,C.gru,easeIO(p));
+    case 'f1':return flightCam(G.f1P,C.f1fit,p,C.gru.z,C.laxW.z);
+    case 'land':return flyTo(C.laxW,C.drvLA,easeIO(p));
+    case 'drvLA':return driveCam(G.drvLAP,C.drvLA,p,.35);
+    case 'sm':return twoStep(endCam('drvLA'),C.shu,C.smAll,p);
+    case 'toBH':return flyTo(C.smAll,C.drvBH,easeIO(p));
+    case 'drvBH':return driveCam(G.drvBHP,C.drvBH,p,.3);
+    case 'bh':return twoStep(endCam('drvBH'),C.may,C.bhAll,p);
+    case 'toLV':return flyTo(C.bhAll,C.lvStart,easeIO(p));
+    case 'drvLV':return flightCam(G.drvLVP,C.lvFit,p,C.lvStart.z,12.4);
+    case 'lv':return twoStep(endCam('drvLV'),C.aria,C.lvAll,p);
+    case 'toHeli':return flyTo(C.lvAll,C.heliFit,easeIO(p));
+    case 'heli':{const h=at(G.heliP,easeS(p));const w=.28*Math.sin(Math.PI*p);return {x:lerp(C.heliFit.x,h.x,w),y:lerp(C.heliFit.y,h.y,w),z:C.heliFit.z+.35*Math.sin(Math.PI*p),b:0}}
+    case 'toLAS':return flyTo(C.heliFit,C.las,easeIO(p));
+    case 'f2':return flightCam(G.f2P,C.f2fit,p,C.las.z,C.dfwW.z);
+    case 'landD':return flyTo(C.dfwW,C.drvFW,easeIO(p));
+    case 'drvFW':return driveCam(G.drvFWP,C.drvFW,p,.3);
+    case 'fw':{const a=endCam('drvFW');if(p<.5)return flyTo(a,C.fwAll,easeIO(ss(0,.46,p)));return mixCam(C.fwAll,{...C.fwAll,z:C.fwAll.z+.15},easeS(ss(.5,1,p)))}
+    case 'toSum':return flyTo({...C.fwAll,z:C.fwAll.z+.15},C.trip,easeIO(p));
+    default:return mixCam(C.trip,{...C.trip,z:C.trip.z+.12},easeS(p));
+  }
+}
+
+// ---------- state at time t ----------
+function callFor(list,f){let best=null;for(const c of list){const d=f-c.f;const a=ss(-.16,-.04,d)*(1-ss(.06,.16,d));if(a>.01&&(!best||a>best.a))best={...c,a}}return best}
+function stateAt(t){
+  const {s,p}=sceneAt(t),id=s.id,idx=SC.indexOf(s);
+  const I=x=>SC.indexOf(S(x)),past=x=>idx>I(x),from=x=>idx>=I(x);
+  const prog=(x,fn)=>past(x)?1:id===x?(fn?fn(p):easeS(p)):0;
+  const o={plane:null,car:null,heli:null,clock:null,callout:null,spots:{},hot:{},
+    legs:{f1:prog('f1'),drvLA:prog('drvLA'),drvBH:prog('drvBH'),drvLV:prog('drvLV'),heli:prog('heli'),f2:prog('f2'),drvFW:prog('drvFW')},
+    show:{f1:.35,f2:.35,drvLV:.35,drvLA:from('land')?1:0,drvBH:from('toBH')?1:0,heli:from('toHeli')?1:0,drvFW:from('landD')?1:0},draw:1};
+  if(id==='intro'){o.draw=ss(.08,.9,p);o.show.f1=o.show.f2=o.show.drvLV=.35*ss(.1,.7,p)}
+  for(const k in SPREV){const [sc,th]=SPREV[k];o.spots[k]=past(sc)?1:id===sc?ss(th,th+.08,p):0}
+  o.hot.SHU=from('land')?(id==='land'?ss(.5,1,p):1):0;o.hot.MAY=from('toBH')?1:0;o.hot.ARIA=from('toLV')?1:0;o.hot.DRO=from('landD')?(id==='landD'?ss(.5,1,p):1):0;
+  const end=a=>a[a.length-1];
+  if(['intro','toGRU'].includes(id))o.plane={...P.GRU,h:headAt(G.f1P,0),alt:0,a:id==='intro'?ss(.5,1,p):1};
+  if(id==='f1'){const f=easeS(p),q=at(G.f1P,f);o.plane={x:q.x,y:q.y,h:headAt(G.f1P,f),alt:Math.pow(Math.sin(Math.PI*f),.5),a:1};
+    const lat=Math.atan(Math.sinh(Math.PI*(1-2*q.y)))/RAD,lon=q.x*360-180;
+    const where=f<.03?'Decolando de Guarulhos':lon>-58?'Sobre o Brasil':lat<-10?'Sobre a Bolívia':lat<-3?'Sobre o Peru':lat<7?'Sobre o Oceano Pacífico':lat<16?'Sobre a América Central':lat<31?'Sobre o México':f<.97?'Chegando à Califórnia':'Pousando em Los Angeles';
+    o.clock={k:'plane',label:'Voo para Los Angeles',e:f*T0.f1,tot:T0.f1,speed:T0.f1*60/s.d,where,sub:'voo direto · cerca de 12h'}}
+  if(id==='land'){o.plane={...P.LAX,h:headAt(G.f1P,.99),alt:0,a:1-ss(.5,.9,p)};o.car={...G.drvLA[0],h:headAt(G.drvLAP,0),a:ss(.6,1,p)}}
+  const drive=(key,path,label,where,calls)=>{const f=easeS(p),q=at(path,f);o.car={x:q.x,y:q.y,h:headAt(path,f),a:1};
+    o.clock={k:'car',label,e:f*T0[key],tot:T0[key],speed:T0[key]*60/s.d,where:typeof where==='function'?where(f):where,sub:`cerca de ${fmtDur(T0[key])} · sem trânsito`};o.callout=callFor(calls,f)};
+  const parked=(pts,path,a)=>{const q=end(pts);o.car={x:q.x,y:q.y,h:headAt(path,.999),a}};
+  if(id==='drvLA')drive('drvLA',G.drvLAP,'Do aeroporto ao hotel','Chegando a Santa Monica',G.cLA);
+  if(id==='sm')parked(G.drvLA,G.drvLAP,1-ss(0,.22,p));
+  if(id==='toBH')o.car={...G.drvBH[0],h:headAt(G.drvBHP,0),a:ss(.4,.9,p)};
+  if(id==='drvBH')drive('drvBH',G.drvBHP,'Santa Monica → Beverly Hills','Pela Santa Monica Boulevard',G.cBH);
+  if(id==='bh')parked(G.drvBH,G.drvBHP,1-ss(0,.22,p));
+  if(id==='toLV')o.car={...G.drvLV[0],h:headAt(G.drvLVP,0),a:ss(.3,.8,p)};
+  if(id==='drvLV')drive('drvLV',G.drvLVP,'Los Angeles → Las Vegas',f=>f<.12?'Saindo de Los Angeles':f<.3?'Interstate 10 e Interstate 15':f<.86?'Cruzando o Deserto de Mojave':f<.94?'Entrando em Nevada':'Chegando à Strip',G.cLV);
+  if(id==='lv')parked(G.drvLV,G.drvLVP,1-ss(0,.22,p));
+  if(id==='toHeli')o.heli={...G.heli[0],h:headAt(G.heliP,0),a:ss(.3,.8,p)};
+  if(id==='heli'){const f=easeS(p),q=at(G.heliP,f);o.heli={x:q.x,y:q.y,h:headAt(G.heliP,f),a:1};
+    o.clock={k:'heli',label:'Grand Canyon de helicóptero',e:f*T0.heli,tot:T0.heli,speed:T0.heli*60/s.d,where:f<.18?'Saindo de Las Vegas':f<.3?'Sobre a Represa Hoover':f<.46?'Sobrevoando o Lago Mead':f<.6?'No Grand Canyon':f<.95?'Voltando para Las Vegas':'Pousando na Strip',sub:'passeio completo · tempo aproximado'};o.callout=callFor(G.cHeli,f)}
+  if(id==='toLAS'){o.heli={...end(G.heli),h:headAt(G.heliP,.999),a:1-ss(0,.4,p)};o.plane={...P.LAS,h:headAt(G.f2P,0),alt:0,a:ss(.4,.9,p)}}
+  if(id==='f2'){const f=easeS(p),q=at(G.f2P,f);o.plane={x:q.x,y:q.y,h:headAt(G.f2P,f),alt:Math.pow(Math.sin(Math.PI*f),.6),a:1};
+    const lon=q.x*360-180;
+    o.clock={k:'plane',label:'Voo para Dallas',e:f*T0.f2,tot:T0.f2,speed:T0.f2*60/s.d,where:f<.04?'Decolando de Las Vegas':lon<-109?'Sobre o Arizona':lon<-103?'Sobre o Novo México':f<.95?'Sobre o Texas':'Pousando em Dallas',sub:'voo direto · cerca de 3h'}}
+  if(id==='landD'){o.plane={...P.DFW,h:headAt(G.f2P,.99),alt:0,a:1-ss(.5,.9,p)};o.car={...G.drvFW[0],h:headAt(G.drvFWP,0),a:ss(.6,1,p)}}
+  if(id==='drvFW')drive('drvFW',G.drvFWP,'Dallas → Fort Worth','Rumo aos Stockyards',G.cFW);
+  if(id==='fw')parked(G.drvFW,G.drvFWP,1-ss(0,.3,p));
+  return o;
+}
+
+// ---------- drawing ----------
+const COL={water:'#AAD3F1',water2:'#9FCBEB',land:'#F2EFE9',landHi:'#F6F4F0',halo:'rgba(110,160,205,.35)',border:'rgba(150,140,130,.55)',state:'rgba(170,160,150,.45)',park:'#CDE8BF',parkE:'#B4DAA2',road:'#FFFFFF',roadE:'rgba(185,176,165,.55)',river:'rgba(140,190,232,.9)'};
+const FONT='-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif';
+function setT(L){
+  const k=K(cam.z),s=k/L.U*DPR,t=-cam.b*RAD,co=Math.cos(t),si=Math.sin(t);
+  const dx=(L.ox-cam.x)*k,dy=(L.oy-cam.y)*k;
+  ctx.setTransform(s*co,s*si,-s*si,s*co,(FX+co*dx-si*dy)*DPR,(FY+si*dx+co*dy)*DPR);
+  return K(cam.z)/L.U; // css px per local unit
+}
+function lw(L,px){return px/(K(cam.z)/L.U)}
+function viewBox(){
+  const pts=[unproject(0,0),unproject(W,0),unproject(0,H),unproject(W,H)];
+  return {x0:Math.min(...pts.map(p=>p.x)),x1:Math.max(...pts.map(p=>p.x)),y0:Math.min(...pts.map(p=>p.y)),y1:Math.max(...pts.map(p=>p.y))};
+}
+const inside=(v,b)=>v.x0>=b.x0&&v.x1<=b.x1&&v.y0>=b.y0&&v.y1<=b.y1;
+const hits=(v,b)=>!(v.x1<b.x0||v.x0>b.x1||v.y1<b.y0||v.y0>b.y1);
+function rectPath(L,b){const p=new Path2D();p.rect((b.x0-L.ox)*L.U,(b.y0-L.oy)*L.U,(b.x1-b.x0)*L.U,(b.y1-b.y0)*L.U);return p}
+function drawLand(L,halo=true){
+  if(halo){ctx.strokeStyle=COL.halo;ctx.lineWidth=lw(L,cam.z>9?4:2.6);ctx.lineJoin='round';ctx.stroke(L.p)}
+  ctx.fillStyle=COL.land;ctx.fill(L.p,'evenodd');
+}
+let off=null,offc=null;
+function withAlpha(a,fn){
+  if(a>=.999){fn(ctx);return}
+  if(a<=.001)return;
+  if(!off||off.width!==cv.width||off.height!==cv.height){off=document.createElement('canvas');off.width=cv.width;off.height=cv.height;offc=off.getContext('2d')}
+  const save=ctx;offc.setTransform(1,0,0,1,0,0);offc.clearRect(0,0,off.width,off.height);
+  ctxSwap(offc);fn(offc);ctxSwap(save);
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a;ctx.drawImage(off,0,0);ctx.globalAlpha=1;
+}
+let ctxReal=ctx;function ctxSwap(c){ctxCur=c}
+let ctxCur=ctx;
+function setTc(c,L){const k=K(cam.z),s=k/L.U*DPR,t=-cam.b*RAD,co=Math.cos(t),si=Math.sin(t);const dx=(L.ox-cam.x)*k,dy=(L.oy-cam.y)*k;c.setTransform(s*co,s*si,-s*si,s*co,(FX+co*dx-si*dy)*DPR,(FY+si*dx+co*dy)*DPR)}
+function drawMap(){
+  const c=ctxCur;
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=COL.water;c.fillRect(0,0,cv.width,cv.height);
+  const v=viewBox(),z=cam.z;
+  const detA=ss(4.6,5.3,z);
+  const laA=hits(v,G.laB)?ss(10.4,11.2,z):0;
+  const laFull=laA>=.999&&inside(v,G.laB);
+  const detIn=G.det.find(d=>inside(v,d.b));
+  if(!(detIn&&detA>=.999)&&!laFull){setT(G.world);drawLand(G.world,z>2.5)}
+  for(const d of G.det){if(!hits(v,d.b)||detA<=0||laFull)continue;
+    withAlpha(detA,cc=>{const L=d;setTc(cc,L);cc.save();cc.clip(rectPath(L,d.b));cc.fillStyle=COL.water;cc.fill(rectPath(L,d.b));
+      cc.strokeStyle=COL.halo;cc.lineWidth=lw(L,z>9?4:2.6);cc.lineJoin='round';cc.stroke(L.p);cc.fillStyle=COL.land;cc.fill(L.p,'evenodd');cc.restore()});
+  }
+  if(laA>0){withAlpha(laA,cc=>{const L=G.la;setTc(cc,L);cc.save();const r=rectPath(L,G.laB);cc.clip(r);cc.fillStyle=COL.water;cc.fill(r);
+      cc.strokeStyle=COL.halo;cc.lineWidth=lw(L,z>13?6:4);cc.lineJoin='round';cc.stroke(L.p);cc.fillStyle=COL.land;cc.fill(L.p,'nonzero');cc.restore()})}
+  drawDesert(z);
+  if(z<8.5){setT(G.lakes);ctx.fillStyle=COL.water;ctx.fill(G.lakes.p);}
+  if(z>3.2&&z<9.5){setT(G.rivers);ctx.globalAlpha=ss(3.2,4.2,z)*(1-ss(8.5,9.5,z));ctx.strokeStyle=COL.river;ctx.lineWidth=lw(G.rivers,1);ctx.stroke(G.rivers.p);ctx.globalAlpha=1}
+  drawExtras(z);
+  if(z<10.5){const a=1-ss(9.5,10.5,z);setT(G.borders);ctx.globalAlpha=a;ctx.strokeStyle=COL.border;ctx.lineWidth=lw(G.borders,z<4?.8:1.1);ctx.stroke(G.borders.p);
+    if(z>3.2){setT(G.states);ctx.globalAlpha=a*ss(3.2,4.4,z);ctx.strokeStyle=COL.state;ctx.setLineDash([lw(G.states,4),lw(G.states,3)]);ctx.lineWidth=lw(G.states,.9);ctx.stroke(G.states.p);ctx.setLineDash([])}
+    ctx.globalAlpha=1}
+  drawRoads(z);
+}
+const DES=[[-116.7,35.0,1.2],[-115.6,35.6,.9],[-114.5,36.0,.9],[-113.5,36.15,.7],[-116.4,34.0,.7]];
+function drawDesert(z){const a=ss(5.2,6.2,z)*(1-ss(12.2,13.2,z));if(a<=0)return;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);
+  for(const [lo,la,r] of DES){const p=project(mx(lo),my(la)),q=project(mx(lo+r),my(la));const R=Math.hypot(q.x-p.x,q.y-p.y);
+    if(p.x+R<0||p.x-R>W||p.y+R<0||p.y-R>H)continue;
+    const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,R);g.addColorStop(0,`rgba(229,190,132,${.38*a})`);g.addColorStop(.6,`rgba(229,190,132,${.2*a})`);g.addColorStop(1,'rgba(229,190,132,0)');c.fillStyle=g;c.fillRect(p.x-R,p.y-R,2*R,2*R)}}
+function pathS(c,pts,close){c.beginPath();pts.forEach((q,i)=>{const p=project(q.x,q.y);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)});if(close)c.closePath()}
+function drawExtras(z){
+  const a=ss(6.4,7.4,z);if(a<=0)return;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.lineJoin='round';c.lineCap='round';
+  c.globalAlpha=a*.5;c.fillStyle='#DC946A';pathS(c,G.canyon,true);c.fill();
+  c.globalAlpha=a*.45;c.fillStyle='#B95A35';pathS(c,G.canyon2,true);c.fill();
+  c.globalAlpha=a;c.fillStyle=COL.water;pathS(c,G.mead,true);c.fill();c.strokeStyle=COL.halo;c.lineWidth=1.4;c.stroke();
+  const rw=clamp(1.2+(z-9)*.7,1.2,5);
+  for(const r of G.rivers2){c.strokeStyle=COL.river;c.lineWidth=rw;pathS(c,r);c.stroke()}
+  c.globalAlpha=1;
+}
+function drawRoads(z){
+  const a=ss(8.2,9.2,z);if(a<=0)return;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.lineJoin='round';c.lineCap='round';
+  const fw=clamp(1.3+(z-9)*1.05,1.3,9),sw=clamp(.8+(z-11)*1.25,.8,9),lw2=clamp(2+(z-14)*2.4,2,10);
+  const sa=a*ss(10.6,11.6,z),la=ss(14,14.8,z);
+  const pass=(k,al,w,cas,fill)=>{if(al<=0)return;c.globalAlpha=al;for(const r of G.roads){if(r.k!==k)continue;c.strokeStyle=cas;c.lineWidth=w+1.8;pathS(c,r.p);c.stroke()}
+    for(const r of G.roads){if(r.k!==k)continue;c.strokeStyle=fill;c.lineWidth=w;pathS(c,r.p);c.stroke()}};
+  pass('loc',la,lw2,'rgba(185,176,165,.55)','#FFFFFF');
+  pass('st',sa,sw,'rgba(185,176,165,.6)','#FFFFFF');
+  pass('fwy',a,fw,'rgba(212,170,92,.75)','#FCE3A0');
+  c.globalAlpha=1;
+}
+function spot(pt,text,a,side,t){
+  if(a<=0)return;const p=project(pt.x,pt.y),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);
+  if(p.x<-200||p.x>W+200||p.y<-60||p.y>H+60)return;
+  const pop=a<1?1+.3*Math.sin(a*Math.PI):1;c.globalAlpha=Math.min(1,a*1.3);
+  c.save();c.translate(p.x,p.y);c.scale(pop,pop);
+  c.beginPath();c.arc(0,0,7.5,0,7);c.fillStyle='#fff';c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=6;c.fill();c.shadowColor='transparent';
+  c.beginPath();c.arc(0,0,5,0,7);c.fillStyle='#16324F';c.fill();
+  c.font=`600 12px ${FONT}`;c.textBaseline='middle';const w=c.measureText(text).width+18;const x=side==='l'?-12-w:side==='u'?-w/2:12,y0=side==='u'?-38:-12;
+  c.beginPath();c.roundRect?c.roundRect(x,y0,w,24,12):c.rect(x,y0,w,24);c.fillStyle='rgba(255,255,255,.96)';c.shadowColor='rgba(22,50,79,.2)';c.shadowBlur=10;c.fill();c.shadowColor='transparent';
+  c.fillStyle='#16324F';c.textAlign='left';c.fillText(text,x+9,y0+12.5);c.restore();c.globalAlpha=1;
+}
+function hotelPin(pt,name,a){
+  if(a<=0)return;pinBig(pt,'H',a,'hotel');
+  const na=a*ss(12.2,13,cam.z);if(na<=0)return;
+  const p=project(pt.x,pt.y),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=na;
+  c.font=`700 12.5px ${FONT}`;const w=c.measureText(name).width+20;const x=p.x-w/2,y=p.y+8;
+  c.beginPath();c.roundRect?c.roundRect(x,y,w,25,12.5):c.rect(x,y,w,25);c.fillStyle='#E8743B';c.shadowColor='rgba(232,116,59,.4)';c.shadowBlur=10;c.fill();c.shadowColor='transparent';
+  c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(name,p.x,y+13);c.globalAlpha=1;
+}
+function drawHeli(x,y,h,a,t){
+  if(a<=0)return;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=a;
+  const s=1.15;
+  c.save();c.translate(x+10,y+14);c.rotate(h+Math.PI/2-cam.b*RAD);c.scale(s,s);
+  c.fillStyle='rgba(20,35,55,.2)';c.beginPath();c.ellipse(0,-2,8,13,0,0,7);c.fill();c.fillRect(-1.5,8,3,22);c.restore();
+  c.save();c.translate(x,y);c.rotate(h+Math.PI/2-cam.b*RAD);c.scale(s,s);
+  c.strokeStyle='#6B7785';c.lineWidth=1.6;c.beginPath();c.moveTo(-9,-12);c.lineTo(-9,8);c.moveTo(9,-12);c.lineTo(9,8);c.stroke();
+  c.fillStyle='#16324F';c.fillRect(-1.6,6,3.2,24);
+  c.beginPath();c.ellipse(0,-3,7.5,13,0,0,7);c.fillStyle='#1F4A73';c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=5;c.fill();c.shadowColor='transparent';
+  c.beginPath();c.ellipse(0,-9,5.4,6,0,0,7);c.fillStyle='#9CC3E4';c.fill();
+  c.fillStyle='#E8743B';c.fillRect(-1.6,24,3.2,4);
+  c.strokeStyle='#16324F';c.lineWidth=1.6;c.beginPath();c.moveTo(-5,30);c.lineTo(5,30);c.stroke();
+  c.beginPath();c.arc(0,-3,27,0,7);c.fillStyle='rgba(22,50,79,.08)';c.fill();
+  const ang=t*22;c.strokeStyle='rgba(22,50,79,.55)';c.lineWidth=2.2;c.lineCap='round';
+  for(let i=0;i<2;i++){const q=ang+i*Math.PI/2;c.beginPath();c.moveTo(Math.cos(q)*27,-3+Math.sin(q)*27);c.lineTo(-Math.cos(q)*27,-3-Math.sin(q)*27);c.stroke()}
+  c.beginPath();c.arc(0,-3,2.4,0,7);c.fillStyle='#0E2236';c.fill();
+  c.restore();c.globalAlpha=1;
+}
+
+// labels
+const LB=[];
+function lab(t,lon,lat,z0,z1,kind,extra){LB.push({t,p:W2(lon,lat),z0,z1,kind,...extra})}
+[["Oceano Pacífico",-124,27,1.4,7.4,'ocean'],["Oceano Pacífico",-92,0,1.4,5.4,'ocean'],["Oceano Atlântico",-34,-8,1.4,5.2,'ocean'],["Oceano Atlântico",-42,-26,4.6,8,'ocean'],["Golfo do México",-90,25,2.6,6.6,'ocean'],["Golfo da Califórnia",-110.8,27.6,4.2,7.6,'water'],["Mar do Caribe",-75,15,2.8,6,'ocean'],
+ ["Baía de Santa Monica",-118.62,33.93,9.2,12.6,'water'],["Lago Mead",-114.42,36.15,8.6,12.4,'water'],["Rio Colorado",-113.6,36.2,8.2,11.6,'water'],["Rio Trinity",-97.22,32.80,11,13.6,'water'],
+ ["BRASIL",-52,-10,1.8,5.6,'country'],["BOLÍVIA",-64.7,-16.8,2.8,5.8,'country'],["PERU",-75,-9.6,2.8,5.8,'country'],["COLÔMBIA",-73.2,4.2,2.8,5.8,'country'],["VENEZUELA",-66,7.4,2.8,5.8,'country'],["EQUADOR",-78.4,-1.4,3.4,6,'country'],["ARGENTINA",-64.5,-35,2.4,5.6,'country'],["CHILE",-70.6,-29,3.2,5.6,'country'],["PARAGUAI",-58.4,-23.4,3.2,6.6,'country'],["ESTADOS UNIDOS",-98,39.5,1.8,4.8,'country'],["MÉXICO",-102,23.8,2.2,6,'country'],["CANADÁ",-102,57,1.6,4.4,'country'],["GUATEMALA",-90.4,15.6,3.8,6.4,'country'],["NICARÁGUA",-85,12.8,3.8,6.4,'country'],
+ ["CALIFÓRNIA",-119.7,36.9,4.2,8.4,'state'],["NEVADA",-116.9,38.9,4.2,8.4,'state'],["ARIZONA",-111.7,34.4,4.2,8.4,'state'],["UTAH",-111.6,39.4,4.6,8.2,'state'],["NOVO MÉXICO",-106.1,34.4,4.2,8.4,'state'],["TEXAS",-99.4,31.3,3.8,8.4,'state'],["OKLAHOMA",-97.4,35.5,4.6,8.2,'state'],["COLORADO",-105.5,39,4.6,8,'state'],["SÃO PAULO",-48.6,-22.2,5.4,8.6,'state'],
+ ["DESERTO DE MOJAVE",-116.25,35.05,6.8,10.4,'district'],["GRAND CANYON",-113.45,36.3,7.6,12,'district'],["THE STRIP",-115.163,36.126,12.4,15.6,'district'],["STOCKYARDS",-97.3505,32.7935,13.4,15.4,'district'],["DOWNTOWN",-97.330,32.753,12.4,14.6,'district'],
+ ["São Paulo",-46.6333,-23.5505,3.2,10,'big'],["Los Angeles",-118.2437,34.0522,3.2,10.8,'big'],["Las Vegas",-115.1398,36.1699,3.6,11.2,'big'],["Dallas",-96.797,32.7767,3.4,11,'big'],["Fort Worth",-97.3308,32.7555,5.2,11.6,'big'],
+ ["Rio de Janeiro",-43.1729,-22.9068,3.8,8,'big'],["Brasília",-47.8825,-15.7942,3.4,7.6,'big'],["Lima",-77.0428,-12.0464,3.6,7.4,'big'],["Bogotá",-74.0721,4.711,3.8,7.4,'big'],["Cidade do México",-99.1332,19.4326,3.2,7.4,'big'],["San Francisco",-122.4194,37.7749,4,8.6,'big'],["San Diego",-117.1611,32.7157,4.4,9,'city'],["Phoenix",-112.074,33.4484,4.2,8.6,'city'],["Houston",-95.3698,29.7604,3.8,8,'big'],["Austin",-97.7431,30.2672,4.6,8,'city'],["Albuquerque",-106.6504,35.0844,4.8,8.2,'city'],["Salt Lake City",-111.891,40.7608,4.8,8,'city'],["Manaus",-60.0217,-3.119,4,8,'city'],["Cuiabá",-56.0974,-15.601,4.6,8,'city'],["Panamá",-79.5199,8.9824,4.4,7.6,'city'],
+ ["Santa Monica",-118.4912,34.0250,9.4,12.4,'city'],["Hollywood",-118.3287,34.112,10,11,'city'],["Pasadena",-118.1445,34.1478,9.2,12,'city'],["Long Beach",-118.1937,33.7701,8.8,11.6,'city'],["Anaheim",-117.9145,33.8366,9.2,11.6,'city'],["San Bernardino",-117.2898,34.1083,8.2,11,'city'],["Victorville",-117.2928,34.5362,8.2,11,'city'],["Barstow",-117.0173,34.8958,7.4,11,'city'],["Baker",-116.0739,35.2650,8.2,11,'city'],["Primm",-115.3880,35.6105,8.8,11.4,'city'],["Henderson",-114.9817,36.0397,9.2,12,'city'],["Boulder City",-114.8325,35.9786,9.4,12,'city'],["Kingman",-114.053,35.1894,8,10.6,'city'],["Oxnard",-119.1771,34.1975,9.2,11.6,'city'],["Ventura",-119.2290,34.2805,9.2,11.6,'city'],["Torrance",-118.3406,33.8358,10,12,'city'],["Irving",-96.9489,32.814,9.6,12,'city'],["Arlington",-97.1081,32.7357,9.6,12,'city'],["Grapevine",-97.0781,32.9343,10,12.4,'city'],["Denton",-97.1331,33.2148,8.6,11,'city'],["Waco",-97.1467,31.5493,7.6,10,'city'],["Tucson",-110.9747,32.2226,6,9,'city'],["El Paso",-106.485,31.7619,5.2,8.6,'city'],["Flagstaff",-111.6513,35.1983,6.4,9.6,'city'],["Bakersfield",-119.0187,35.3733,6.6,9.6,'city'],["Palm Springs",-116.5453,33.8303,7.6,10.6,'city']
+].forEach(a=>lab(...a));
+
+const LS={
+  ocean:{f:'italic 500 13px',c:'#5E8DB6',ls:1.2,halo:0},
+  water:{f:'italic 500 12px',c:'#5A8BB5',ls:.6,halo:0},
+  country:{f:'600 11px',c:'#8D867C',ls:2.4,halo:1},
+  state:{f:'600 9.5px',c:'#ABA397',ls:1.8,halo:1},
+  district:{f:'700 10.5px',c:'#8F887E',ls:2.2,halo:1},
+  big:{f:'600 13.5px',c:'#262B31',ls:0,halo:1,dot:3.6},
+  city:{f:'500 12px',c:'#3A4048',ls:0,halo:1,dot:2.6},
+  park:{f:'600 11.5px',c:'#4C8A3A',ls:.3,halo:1},
+  poi:{f:'600 11px',c:'#8A5A2B',ls:.2,halo:1,dot:2.4,dc:'#D08A4A'},
+  ave:{f:'500 10px',c:'#7D7872',ls:.4,halo:1}
+};
+function drawLabels(){
+  const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  const z=cam.z;
+  for(const L of LB){
+    if(z<L.z0-.4||z>L.z1+.4)continue;
+    const a=ss(L.z0-.4,L.z0+.2,z)*(1-ss(L.z1-.2,L.z1+.4,z));if(a<=.01)continue;
+    const p=project(L.p.x,L.p.y);if(p.x<-120||p.x>W+120||p.y<-40||p.y>H+40)continue;
+    const st=LS[L.kind];c.globalAlpha=a;c.font=`${st.f} ${FONT}`;
+    if('letterSpacing' in c)c.letterSpacing=st.ls+'px';
+    c.save();c.translate(p.x,p.y);
+    if(L.rot!==undefined){let ang=(L.rot-cam.b)*RAD-Math.PI/2;while(ang>Math.PI/2)ang-=Math.PI;while(ang<-Math.PI/2)ang+=Math.PI;c.rotate(ang)}
+    let tx=0,ty=0;
+    if(st.dot){c.beginPath();c.arc(0,0,st.dot,0,7);c.fillStyle='#fff';c.fill();c.beginPath();c.arc(0,0,st.dot-1.1,0,7);c.fillStyle=st.dc||'#4A5058';c.fill();ty=-st.dot-9}
+    if(st.halo){c.strokeStyle='rgba(255,255,255,.92)';c.lineWidth=3.2;c.strokeText(L.t,tx,ty)}
+    c.fillStyle=st.c;c.fillText(L.t,tx,ty);c.restore();
+  }
+  c.globalAlpha=1;if('letterSpacing' in c)c.letterSpacing='0px';
+}
+
+// routes in screen space
+function polyScreen(pts,f0,f1,path){
+  const out=[];const a=at(path,f0),b=at(path,f1);out.push(project(a.x,a.y));
+  for(let i=a.i+1;i<=b.i;i++)out.push(project(pts[i].x,pts[i].y));
+  out.push(project(b.x,b.y));return out;
+}
+function strokePts(c,pts){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke()}
+function drawRoute(pts,path,done,show,style,draw=1){
+  const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.lineCap='round';c.lineJoin='round';
+  if(show>0&&done<1){const end=Math.min(1,draw);if(end>done){const s=polyScreen(pts,done,end,path);c.globalAlpha=show;
+    c.strokeStyle=style==='walk'?'rgba(47,128,237,.55)':'rgba(22,50,79,.55)';c.lineWidth=2;c.setLineDash(style==='walk'?[1,6]:[6,7]);if(style==='walk')c.lineWidth=3.2;strokePts(c,s);c.setLineDash([]);c.globalAlpha=1}}
+  if(done>0){const s=polyScreen(pts,0,done,path);
+    if(style==='walk'){c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=7;strokePts(c,s);c.strokeStyle='#2F80ED';c.lineWidth=4;c.setLineDash([.1,8]);c.lineWidth=5;strokePts(c,s);c.setLineDash([]);return}
+    c.strokeStyle='rgba(232,116,59,.20)';c.lineWidth=12;strokePts(c,s);
+    c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=6.5;strokePts(c,s);
+    c.strokeStyle=style==='car'?'#1F4A73':'#E8743B';c.lineWidth=4;if(style==='heli')c.setLineDash([9,7]);strokePts(c,s);c.setLineDash([]);
+  }
+}
+// icons
+function planeShape(c){
+  c.beginPath();
+  c.moveTo(0,-50);c.bezierCurveTo(5.5,-45,6,-33,6,-22);c.lineTo(6,-8);c.lineTo(48,13);c.lineTo(48,20);c.lineTo(6,9);c.lineTo(5.5,31);
+  c.lineTo(19,41);c.lineTo(19,46);c.lineTo(2,42);c.lineTo(0,47);c.lineTo(-2,42);c.lineTo(-19,46);c.lineTo(-19,41);c.lineTo(-5.5,31);
+  c.lineTo(-6,9);c.lineTo(-48,20);c.lineTo(-48,13);c.lineTo(-6,-8);c.lineTo(-6,-22);c.bezierCurveTo(-6,-33,-5.5,-45,0,-50);c.closePath();
+}
+function drawPlane(x,y,h,alt,a,size=46){
+  if(a<=0)return;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=a;
+  const sc=size*(1+.42*alt)/100,ang=h+Math.PI/2-cam.b*RAD;
+  // shadow
+  c.save();c.translate(x+4+18*alt,y+6+22*alt);c.rotate(ang);c.scale(sc*.96,sc*.96);planeShape(c);c.fillStyle=`rgba(20,35,55,${.22-.08*alt})`;c.shadowColor='rgba(20,35,55,.35)';c.shadowBlur=6+10*alt;c.fill();c.restore();
+  c.save();c.translate(x,y);c.rotate(ang);c.scale(sc,sc);planeShape(c);
+  const gr=c.createLinearGradient(-48,0,48,0);gr.addColorStop(0,'#E9EDF2');gr.addColorStop(.5,'#FFFFFF');gr.addColorStop(1,'#DDE3EA');
+  c.fillStyle=gr;c.fill();c.lineWidth=1.6;c.strokeStyle='#8E9BA8';c.stroke();
+  c.fillStyle='#16324F';c.beginPath();c.moveTo(0,-47);c.bezierCurveTo(3,-44,3.6,-41,3.6,-39);c.lineTo(-3.6,-39);c.bezierCurveTo(-3.6,-41,-3,-44,0,-47);c.fill();
+  c.fillStyle='#E8743B';c.beginPath();c.moveTo(-1.4,31);c.lineTo(1.4,31);c.lineTo(1.2,44);c.lineTo(-1.2,44);c.fill();
+  c.fillStyle='#B9C3CD';[[-22,4],[22,4]].forEach(([ex,ey])=>{c.beginPath();c.ellipse(ex,ey,3.2,7,0,0,7);c.fill()});
+  c.restore();c.globalAlpha=1;
+}
+function drawCar(x,y,h,a){
+  if(a<=0)return;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=a;
+  const zs=clamp(.78+(cam.z-11)*.07,.78,1.15);
+  c.save();c.translate(x,y);c.rotate(h+Math.PI/2-cam.b*RAD);c.scale(zs,zs);
+  // headlight glow
+  const gl=c.createRadialGradient(0,-24,2,0,-34,26);gl.addColorStop(0,'rgba(255,236,170,.55)');gl.addColorStop(1,'rgba(255,236,170,0)');c.fillStyle=gl;c.beginPath();c.moveTo(-9,-16);c.lineTo(-20,-50);c.lineTo(20,-50);c.lineTo(9,-16);c.fill();
+  c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=7;c.shadowOffsetY=3;
+  const r=(x0,y0,w,h,rr)=>{c.beginPath();c.roundRect?c.roundRect(x0,y0,w,h,rr):c.rect(x0,y0,w,h)};
+  r(-9.5,-19,19,38,6);c.fillStyle='#111418';c.fill();c.shadowColor='transparent';
+  r(-7.6,-12.5,15.2,7,2.5);c.fillStyle='#3E5468';c.fill();
+  r(-7.2,-4.5,14.4,13,2);c.fillStyle='#22272E';c.fill();
+  r(-7.2,10,14.4,5,2);c.fillStyle='#3E5468';c.fill();
+  c.fillStyle='#FFF3C9';c.fillRect(-8,-19,4,1.8);c.fillRect(4,-19,4,1.8);
+  c.fillStyle='#E04B3A';c.fillRect(-8,17.4,4,1.6);c.fillRect(4,17.4,4,1.6);
+  c.restore();c.globalAlpha=1;
+}
+function drawWalker(x,y,a,t){
+  if(a<=0)return;const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=a;
+  const ph=(t*1.1)%1;c.beginPath();c.arc(x,y,9+22*ph,0,7);c.fillStyle=`rgba(47,128,237,${.28*(1-ph)})`;c.fill();
+  c.beginPath();c.arc(x,y,11,0,7);c.fillStyle='#fff';c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=6;c.fill();c.shadowColor='transparent';
+  c.beginPath();c.arc(x,y,7.5,0,7);c.fillStyle='#2F80ED';c.fill();c.globalAlpha=1;
+}
+function pinAirport(code,pt,a=1,lb=1){
+  const p=project(pt.x,pt.y),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=a;
+  c.beginPath();c.arc(p.x,p.y,6.5,0,7);c.fillStyle='#fff';c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=5;c.fill();c.shadowColor='transparent';
+  c.beginPath();c.arc(p.x,p.y,4,0,7);c.fillStyle='#16324F';c.fill();
+  if(lb<=0){c.globalAlpha=1;return}c.globalAlpha=a*lb;
+  c.font=`700 11px ${FONT}`;c.textAlign='left';c.textBaseline='middle';const w=c.measureText(code).width+14;
+  const bx=p.x+11,by=p.y-10;c.beginPath();c.roundRect?c.roundRect(bx,by,w,20,10):c.rect(bx,by,w,20);c.fillStyle='rgba(22,50,79,.92)';c.fill();
+  c.fillStyle='#fff';c.fillText(code,bx+7,by+10.5);c.globalAlpha=1;
+}
+function pinBig(pt,label,a,kind,t){
+  if(a<=0)return;const p=project(pt.x,pt.y),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);
+  const pop=a<1?1+.25*Math.sin(a*Math.PI):1;c.globalAlpha=Math.min(1,a*1.4);
+  c.save();c.translate(p.x,p.y);c.scale(pop,pop);
+  const col=kind==='hotel'?'#E8743B':'#16324F';
+  c.beginPath();c.ellipse(0,2,7,2.6,0,0,7);c.fillStyle='rgba(0,0,0,.18)';c.fill();
+  c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-4,-8,-14,-14,-14,-25);c.arc(0,-25,14,Math.PI,0);c.bezierCurveTo(14,-14,4,-8,0,0);c.closePath();
+  c.fillStyle=col;c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=8;c.shadowOffsetY=2;c.fill();c.shadowColor='transparent';c.lineWidth=2;c.strokeStyle='#fff';c.stroke();
+  c.fillStyle='#fff';c.font=`800 13px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(label,0,-25);
+  c.restore();c.globalAlpha=1;
+}
+function callout(co){
+  if(!co)return;const p=project(co.p.x,co.p.y),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=co.a;
+  c.font=`600 11.5px ${FONT}`;const w=c.measureText(co.t).width+20;const x=p.x-w/2,y=p.y-38;
+  c.beginPath();c.roundRect?c.roundRect(x,y,w,24,12):c.rect(x,y,w,24);c.fillStyle='rgba(255,255,255,.95)';c.shadowColor='rgba(22,50,79,.22)';c.shadowBlur=10;c.fill();c.shadowColor='transparent';
+  c.beginPath();c.moveTo(p.x-5,y+24);c.lineTo(p.x,y+30);c.lineTo(p.x+5,y+24);c.fill();
+  c.fillStyle='#16324F';c.textAlign='center';c.textBaseline='middle';c.fillText(co.t,p.x,y+12.5);c.globalAlpha=1;
+}
+
+const ICON={
+  plane:'<svg viewBox="0 0 24 24" fill="#16324F"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>',
+  car:'<svg viewBox="0 0 24 24" fill="#16324F"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4h-2v1.5a1.5 1.5 0 0 1-3 0V17H8v1.5a1.5 1.5 0 0 1-3 0V17H3v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1.1-3.4a.9.9 0 0 0-.8-.6H9a.9.9 0 0 0-.8.6zM7 15a1.3 1.3 0 1 0 0-2.6A1.3 1.3 0 0 0 7 15zm10 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z"/></svg>',
+  heli:'<svg viewBox="0 0 24 24" fill="#16324F"><path d="M3 4h16v1.6h-7.2V7c3.4.3 6.2 2.6 6.2 5.6 0 1.3-.9 2.4-2.2 2.4H9.6L8 12.2H3.6L2 9h6.3c.8-1 2-1.7 2-1.7V5.6H3zM12 9v3.6h4.6c-.4-1.9-2.2-3.4-4.6-3.6zM9 17h9.5v1.6H9z"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="#16324F" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+};
+// stylized photo placeholders
+function palm(x,b,h,col,s=1){const t=b-h;let fr='';for(const [dx,dy,c] of [[-26,4,-14],[-20,-6,-18],[22,-6,-18],[27,5,-12],[-8,-10,-22],[10,-10,-22]])fr+=`<path d="M${x} ${t} q${dx*.5*s} ${c*s} ${dx*s} ${dy*s+10*s} q${-dx*.35*s} ${-c*.4*s} ${-dx*s} ${-dy*s-10*s}z"/>`;
+  return `<g fill="${col}"><path d="M${x-2} ${b} Q${x+5} ${b-h*.55} ${x} ${t} l3 1 Q${x+9} ${b-h*.55} ${x+3} ${b}z"/>${fr}</g>`}
+const ART={
+ beach:`<svg viewBox="0 0 400 104" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6C27A"/><stop offset=".6" stop-color="#F59E7E"/><stop offset="1" stop-color="#EE8466"/></linearGradient></defs><rect width="400" height="104" fill="url(#a1)"/><circle cx="270" cy="62" r="20" fill="#FFE6A8"/><rect y="64" width="400" height="22" fill="#4C79A8"/><rect y="64" width="400" height="2.5" fill="#FFD7A0" opacity=".7"/><rect x="250" y="68" width="40" height="2" fill="#FFE6A8" opacity=".6"/><rect x="258" y="73" width="24" height="2" fill="#FFE6A8" opacity=".45"/><path d="M0 92 Q200 80 400 92V104H0z" fill="#EDCB9A"/>${palm(70,100,78,'#3A2E3F')}${palm(112,100,58,'#3A2E3F',.8)}${palm(352,100,70,'#3A2E3F',.9)}</svg>`,
+ bh:`<svg viewBox="0 0 400 104" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9A7D8"/><stop offset=".7" stop-color="#F3B9A2"/><stop offset="1" stop-color="#F7CFA8"/></linearGradient></defs><rect width="400" height="104" fill="url(#a2)"/><path d="M0 70 Q60 40 120 58 T260 50 T400 60V104H0z" fill="#8E7FA8" opacity=".7"/><path d="M0 84 Q90 66 200 78 T400 74V104H0z" fill="#6D5F86"/>${[30,90,150,210,270,330,390].map((x,i)=>palm(x,104,70+(i%2)*14,'#2E2440',.75)).join('')}</svg>`,
+ lv:`<svg viewBox="0 0 400 104" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E1745"/><stop offset="1" stop-color="#5A2463"/></linearGradient></defs><rect width="400" height="104" fill="url(#a3)"/><g fill="#14102E"><rect x="10" y="50" width="34" height="54"/><rect x="50" y="30" width="30" height="74"/><rect x="86" y="58" width="40" height="46"/><rect x="132" y="22" width="26" height="82"/><rect x="164" y="40" width="46" height="64"/><rect x="216" y="12" width="20" height="92"/><rect x="224" y="2" width="4" height="12"/><rect x="242" y="44" width="36" height="60"/><rect x="284" y="28" width="30" height="76"/><rect x="320" y="54" width="38" height="50"/><rect x="362" y="36" width="34" height="68"/></g><g opacity=".9">${Array.from({length:60},(_,i)=>{const xs=[16,24,34,56,64,72,138,148,170,182,196,220,230,248,262,290,300,326,340,368,380];const x=xs[i%xs.length],y=34+((i*29)%62);const col=['#FFD36B','#FF6FB5','#6BE3FF','#FFD36B'][i%4];return `<rect x="${x}" y="${y}" width="3" height="3" fill="${col}"/>`}).join('')}</g><rect x="0" y="100" width="400" height="4" fill="#FF6FB5" opacity=".5"/></svg>`,
+ gc:`<svg viewBox="0 0 400 104" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC4E8"/><stop offset="1" stop-color="#F6D3A2"/></linearGradient></defs><rect width="400" height="104" fill="url(#a4)"/><path d="M0 46 L60 44 L70 52 L140 50 L150 40 L230 38 L240 48 L320 46 L330 40 L400 42 V104 H0z" fill="#C9744A"/><path d="M0 62 L50 60 L64 70 L150 68 L160 58 L250 56 L262 66 L340 64 L352 56 L400 58 V104 H0z" fill="#A9532F"/><path d="M0 80 L80 78 L96 88 L190 86 L204 76 L300 74 L316 84 L400 82 V104 H0z" fill="#7E3A20"/><path d="M120 104 Q170 92 200 96 T290 104z" fill="#4E7C8C"/><g transform="translate(300 22) scale(.9)" fill="#16324F"><rect x="-26" y="-2" width="52" height="2"/><ellipse cx="0" cy="8" rx="11" ry="6"/><rect x="8" y="6" width="22" height="3"/><rect x="-8" y="15" width="18" height="2"/></g></svg>`,
+ tx:`<svg viewBox="0 0 400 104" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B864"/><stop offset=".7" stop-color="#E4783F"/><stop offset="1" stop-color="#C55A2E"/></linearGradient></defs><rect width="400" height="104" fill="url(#a5)"/><circle cx="110" cy="66" r="24" fill="#FFD98C" opacity=".9"/><path d="M0 76 H400 V104 H0z" fill="#4A2E1C"/><g fill="#2D1B12"><path d="M240 76 V48 L268 30 L296 48 V76z"/><rect x="300" y="56" width="40" height="20"/><rect x="352" y="34" width="4" height="42"/><rect x="344" y="26" width="20" height="12" rx="3"/></g><g stroke="#2D1B12" stroke-width="2.4">${Array.from({length:9},(_,i)=>`<line x1="${10+i*24}" y1="70" x2="${10+i*24}" y2="86"/>`).join('')}<line x1="6" y1="74" x2="210" y2="74"/><line x1="6" y1="81" x2="210" y2="81"/></g></svg>`
+};
+const photo=(k,t)=>`<div class="photo">${ART[k]}<em>${t}</em></div>`;
+const NEXT={intro:'Voo para Los Angeles',sm:'Beverly Hills',bh:'Las Vegas',lv:'Grand Canyon',gc:'Texas',fw:'Resumo da viagem'};
+const foot=k=>NEXT[k]?`<div class="cfoot"><button class="btn p" onclick="cont()">Continuar: ${NEXT[k]}</button></div><div class="cspace"></div>`:'<div class="cspace"></div>';
+function cardHTML(key){
+  switch(key){
+    case 'intro':return `<div class="eye">16 a 28 de setembro</div><div class="ttl">🌴 Califórnia • Las Vegas • Texas 🤠</div>
+      <p class="tx">Preparei esse roteiro pensando exatamente no que vocês me pediram: não simplesmente conhecer destinos, mas viver uma experiência completa pelos Estados Unidos, combinando hotéis de altíssimo padrão, regiões completamente diferentes entre si e alguns momentos que realmente têm tudo para ficar na memória.</p>
+      <p class="tx">A ideia foi criar uma viagem que começa com o lifestyle da Califórnia, passa pelo luxo de Beverly Hills, ganha toda a intensidade de Las Vegas e termina mergulhando na verdadeira atmosfera texana de Fort Worth. 🇺🇸✨</p>
+      <div class="meta"><span class="tag">2 voos diretos</span><span class="tag">4 hotéis</span><span class="tag">Grand Canyon de helicóptero</span><span class="tag ok">Seguro viagem incluído</span></div>${foot('intro')}`;
+    case 'f1':return `<div class="eye">✈️ 16/09</div><div class="ttl">São Paulo → Los Angeles</div>
+      <p class="tx">Escolhi conforme solicitado um voo direto de São Paulo para Los Angeles, já com bagagem incluída.</p>
+      <p class="tx">Nada de conexões desnecessárias: embarcam no Brasil e desembarcam direto na Califórnia para começar a experiência!</p>
+      <div class="meta"><span class="tag">Voo direto</span><span class="tag ok">Bagagem incluída</span><span class="tag">${fmtInt(G.f1.km)} km</span><span class="tag ap">cerca de 12h de voo</span></div>${foot('f1')}`;
+    case 'sm':return `${photo('beach','Foto do hotel')}<div class="eye">🌊 17 a 20/09 · Santa Monica</div><div class="ttl">🏨 Shutters on the Beach</div>
+      <p class="tx">Aqui a viagem já começa em grande estilo.</p>
+      <p class="tx">O Shutters on the Beach é simplesmente um dos hotéis mais icônicos de Santa Monica. Ele fica literalmente em frente ao Pacífico, com aquela atmosfera sofisticada de uma grande casa de praia californiana.</p>
+      <p class="tx">É um hotel que combina perfeitamente com os primeiros dias: elegante, extremamente confortável e com uma localização que permite realmente viver Santa Monica, e não apenas passar por ela.</p>
+      <p class="tx">São piscina de frente para o oceano, spa, bicicletas, restaurantes dentro do próprio hotel e toda aquela atmosfera relaxada da costa da Califórnia.</p>
+      <p class="tx">E a localização é fantástica: Santa Monica Pier, praia, Third Street Promenade, Venice, Abbot Kinney e diversos restaurantes e lojas estão na região.</p>
+      <p class="tx">Esses três primeiros dias podem ter um ritmo delicioso: caminhar pela praia pela manhã, conhecer Venice e Abbot Kinney, almoçar olhando o Pacífico, passear por Malibu e terminar o dia vendo o famoso pôr do sol californiano. 🌅</p>
+      <div class="hd">🛍️ E para compras, também estamos muito bem posicionados!</div>
+      <p class="tx">Vale separar um período para conhecer o Camarillo Premium Outlets, um excelente outlet da região, principalmente para quem procura marcas americanas com preços interessantes.</p>
+      <p class="tx">Além disso, durante a viagem vocês encontrarão facilmente as famosas lojas de departamento americanas, como Ross, Burlington e Macy’s, ótimas para garimpar roupas, acessórios, malas, cosméticos e produtos para casa.</p>${foot('sm')}`;
+    case 'bh':return `${photo('bh','Foto do hotel')}<div class="eye">✨ 20 a 22/09 · Beverly Hills</div><div class="ttl">🏨 The Maybourne Beverly Hills</div>
+      <p class="tx">E aqui acontece uma mudança proposital no estilo da viagem.</p>
+      <p class="tx">Pode parecer que Santa Monica e Beverly Hills estão relativamente próximas e que poderíamos simplesmente ficar em um único hotel. Mas eu faria exatamente dessa maneira.</p>
+      <p class="tx">No Shutters vocês vivem a Califórnia de frente para o mar.</p>
+      <p class="tx">No The Maybourne Beverly Hills vocês passam a viver a Califórnia do luxo, da moda e de Beverly Hills.</p>
+      <p class="tx">São duas experiências completamente diferentes.</p>
+      <p class="tx">O Maybourne é um hotel excepcional, sofisticado e localizado no coração de Beverly Hills. A experiência já começa pelo próprio hotel, com serviço de altíssimo nível, spa, gastronomia e uma piscina rooftop com vista para as colinas de Hollywood.</p>
+      <p class="tx">E ao sair do hotel vocês estarão próximos de alguns dos endereços mais famosos de Los Angeles.</p>
+      <div class="li"><span>🛍️ Rodeo Drive</span><span>🌴 Beverly Hills</span><span>⭐ Hollywood</span><span>🎬 Sunset Boulevard</span><span>🍸 West Hollywood</span><span>🍽️ Restaurantes incríveis</span><span>🛍️ Boutiques das principais grifes internacionais</span></div>
+      <p class="tx">É justamente essa combinação que deixa o roteiro especial: praia primeiro, Beverly Hills depois.</p>${foot('bh')}`;
+    case 'lvd':return `<div class="eye">🚘 22/09 · Carro</div><div class="ttl">Los Angeles → Las Vegas</div>
+      <p class="tx">Minha sugestão é utilizarmos carro especialmente para Los Angeles → Las Vegas, transformando o deslocamento em mais uma parte da experiência.</p>
+      <p class="tx">Os carros podemos definir posteriormente.</p>
+      <div class="meta"><span class="tag">Deserto de Mojave</span><span class="tag ap">cerca de 446 km</span><span class="tag ap">cerca de 5h10 sem trânsito</span></div>${foot('lvd')}`;
+    case 'lv':return `${photo('lv','Foto do hotel')}<div class="eye">🎰 22 a 25/09 · Las Vegas</div><div class="ttl">🏨 ARIA Resort &amp; Casino</div>
+      <p class="tx">Depois da Califórnia, a viagem muda completamente de cenário.</p>
+      <p class="tx"><b>Bem-vindos a Las Vegas! 🎰✨</b></p>
+      <p class="tx">O ARIA Resort &amp; Casino é uma escolha excelente para esse perfil de viagem: moderno, sofisticado, tecnológico e em uma localização estratégica da Strip.</p>
+      <p class="tx">Aqui vocês terão toda a estrutura de um grande resort de Las Vegas, com restaurantes, entretenimento, piscinas, cassino e muita tecnologia.</p>
+      <p class="tx">Outro diferencial é estar praticamente integrado à região do The Shops at Crystals, um dos centros de compras de luxo mais impressionantes de Las Vegas.</p>
+      <p class="tx">E para quem gosta de compras, Vegas também é excelente para outlets. Vale reservar algumas horas para conhecer o Las Vegas North Premium Outlets ou o Las Vegas South Premium Outlets, com uma enorme variedade de marcas.</p>
+      <p class="tx">🎰 E claro: nesses dias teremos tempo para aproveitar a Strip, conhecer os grandes hotéis, assistir a algum espetáculo, jantar muito bem e viver a noite de Vegas.</p>${foot('lv')}`;
+    case 'gc':return `${photo('gc','Foto do passeio')}<div class="eye">🚁 24/09</div><div class="ttl">Grand Canyon de helicóptero</div>
+      <p class="tx">E aqui coloquei um daqueles momentos que transformam uma viagem em uma memória para a vida inteira.</p>
+      <p class="tx">Ao invés de simplesmente fazer um bate-volta convencional, a proposta é conhecer o Grand Canyon de helicóptero. 🚁🏜️</p>
+      <p class="tx">Um passeio completo, sobrevoando algumas das paisagens mais impressionantes do oeste americano e vendo o Grand Canyon de uma perspectiva completamente diferente.</p>
+      <p class="tx">É aquele tipo de experiência que, anos depois, vocês ainda vão lembrar como um dos grandes momentos da viagem.</p>${foot('gc')}`;
+    case 'f2':return `<div class="eye">✈️ 25/09</div><div class="ttl">Las Vegas → Dallas</div>
+      <p class="tx">Voo direto, também já com bagagem incluída.</p>
+      <p class="tx">E daqui para frente começa praticamente uma segunda viagem dentro da mesma viagem.</p>
+      <p class="tx">Sai o glamour de Vegas e entra o verdadeiro Texas. 🤠🇺🇸</p>
+      <div class="meta"><span class="tag">Voo direto</span><span class="tag ok">Bagagem incluída</span><span class="tag ap">cerca de 3h de voo</span></div>${foot('f2')}`;
+    case 'fw':return `${photo('tx','Foto do hotel')}<div class="eye">🤠 25 a 28/09 · Fort Worth Stockyards</div><div class="ttl">🏨 Hotel Drover, Autograph Collection</div>
+      <p class="tx">Essa foi uma escolha que fiz pensando muito mais na experiência do que simplesmente em colocar vocês em um excelente hotel em Dallas.</p>
+      <p class="tx">O Hotel Drover fica dentro da região histórica dos Fort Worth Stockyards, e consegue misturar perfeitamente o autêntico estilo western texano com uma hotelaria sofisticada.</p>
+      <p class="tx">O próprio hotel já faz parte da viagem.</p>
+      <p class="tx">Piscina estilo ranch, jacuzzi, cabanas, fogueiras, bar, áreas externas incríveis, decoração western extremamente elegante e todo o conforto de um hotel da Autograph Collection.</p>
+      <p class="tx">E quando vocês saem do hotel… estão praticamente dentro da experiência texana.</p>
+      <p class="tx">Mule Alley, restaurantes, bares, música ao vivo, lojas western, rodeios e toda a atmosfera histórica dos Stockyards ficam ao redor. O próprio hotel destaca a proximidade com os eventos do Cowtown Coliseum e com a programação musical da região.</p>
+      <p class="tx">E escolhi propositalmente sexta, sábado e domingo para vocês viverem Fort Worth com a região acontecendo.</p>
+      <div class="li"><span>🐂 Stockyards</span><span>🤠 Rodeio</span><span>🎸 Música country ao vivo</span><span>🍺 Bares texanos</span><span>🥩 Steakhouses</span><span>👢 Lojas de botas e chapéus</span><span>💃 Noites para conhecer a verdadeira cultura country</span></div>
+      <p class="tx">E claro, não pode faltar uma noite no lendário Billy Bob’s Texas, conhecido pela combinação de música country, dança e atmosfera western.</p>
+      <p class="tx">É um ritmo completamente diferente de Los Angeles e Las Vegas — e justamente por isso acredito que Fort Worth será uma das grandes surpresas dessa viagem.</p>
+      <div class="hd">🚘 Dallas → Fort Worth de carro</div>
+      <p class="tx">Minha sugestão é utilizarmos carro especialmente para Dallas → Fort Worth, dando liberdade para vocês durante os últimos dias no Texas.</p>${foot('fw')}`;
+    case 'sum':return `<div class="eye">✨ A experiência completa</div><div class="ttl">Califórnia • Las Vegas • Texas</div>
+      <p class="tx">Acho que, dentro de tudo o que vocês me pediram, chegamos a um roteiro realmente especial.</p>
+      <p class="tx">Não quis montar simplesmente uma sequência de cidades e hotéis. A proposta foi criar quatro experiências completamente diferentes dentro da mesma viagem:</p>
+      <div class="rows">
+        <div class="row"><div>🌊 Santa Monica<span>o lifestyle sofisticado de frente para o Pacífico · Shutters on the Beach</span></div><div class="v">17 a 20/09</div></div>
+        <div class="row"><div>✨ Beverly Hills<span>o luxo de Beverly Hills · The Maybourne Beverly Hills</span></div><div class="v">20 a 22/09</div></div>
+        <div class="row"><div>🎰 Las Vegas<span>a intensidade e o entretenimento · ARIA Resort &amp; Casino</span></div><div class="v">22 a 25/09</div></div>
+        <div class="row"><div>🤠 Fort Worth<span>uma verdadeira imersão no Texas · Hotel Drover</span></div><div class="v">25 a 28/09</div></div>
+      </div>
+      <p class="tx">E tudo isso com voos diretos sempre que possível, hotéis de altíssimo padrão e experiências escolhidas para que cada etapa tenha uma identidade própria.</p>
+      <div class="hd">🛡️ Seguro viagem</div>
+      <p class="tx">Também deixei incluído seguro viagem com cobertura de USD 60.000 durante todos os dias da viagem. Uma viagem desse nível merece ser vivida com tranquilidade e segurança do começo ao fim.</p>
+      <div class="hd">🚘 Carros</div>
+      <p class="tx">Os carros podemos definir posteriormente.</p><p class="tx">Podemos posteriormente escolher categorias de veículos que estejam à altura da proposta da viagem.</p>
+      <p class="tx">É uma viagem para conhecer lugares incríveis, sim — mas principalmente para viver o extraordinário com muito conforto. ✨🇺🇸</p>
+      <p class="tx">Para mim, ficou um roteiro daqueles em que o hotel, a localização, o caminho e cada experiência fazem tanta parte da viagem quanto o próprio destino.</p>
+      <div class="btns"><button class="btn p" onclick="toast('Na versão real, este botão abre o WhatsApp da agência.')">Quero esta viagem</button><button class="btn s" onclick="jump(0)">Ver de novo</button></div>
+      <div class="note">Mapa real: rotas de carro reais, tempos sem trânsito</div><div class="cspace"></div>`;
+  }
+}
+let curCard=null;
+function setCard(key){
+  if(key===curCard)return;curCard=key;const el=$('#card');
+  if(started){el.classList.add('out');setTimeout(()=>{el.innerHTML=cardHTML(key);el.scrollTop=0;el.classList.remove('out');measure()},200)}
+  else{el.innerHTML=cardHTML(key);measure()}
+}
+
+let clockOn=false,ckKind=null;
+function setClock(ck){
+  const el=$('#clock');
+  if(!ck){if(clockOn){el.classList.remove('on');clockOn=false}return}
+  if(!clockOn){el.classList.add('on');clockOn=true}
+  if(ckKind!==ck.k){$('#ckIcon').innerHTML=ICON[ck.k];ckKind=ck.k}
+  $('#ckLabel').textContent=ck.label;
+  const m=Math.round(ck.e);$('#ckBig').innerHTML=m>=60?`${Math.floor(m/60)}h<small>${String(m%60).padStart(2,'0')}</small>`:`${m}<small>min</small>`;
+  $('#ckWhere').textContent=ck.where;$('#ckBar').style.width=(100*ck.e/ck.tot)+'%';
+  $('#ckSub').textContent=ck.sub;$('#ckSpeed').textContent='×'+fmtInt(Math.round(ck.speed/10)*10);
+}
+// chips
+const chipsEl=$('#chips');
+CHN.forEach(([t,id],i)=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>jump(S(id).t0);chipsEl.appendChild(b)});
+let lastCh=-1;
+function setChips(ch){if(ch===lastCh)return;lastCh=ch;[...chipsEl.children].forEach((b,i)=>{b.classList.toggle('on',i===ch);if(i===ch&&started)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})})}
+const PLAY='<svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.2-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>',AGAIN='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4.5h4.5"/></svg>';
+function setHeld(h){held=h;document.body.classList.toggle('held',h)}
+function setPlayIcon(){$('#play').innerHTML=playing?PAUSE:(T>=TOTAL-.01?AGAIN:PLAY);$('#play').setAttribute('aria-label',playing?'Pausar':'Continuar')}
+function play(){if(T>=TOTAL-.01){T=0}if(free){blend={from:{...cam},t:0}}free=null;setHeld(false);playing=true;setPlayIcon()}
+function pause(){playing=false;setPlayIcon()}
+function cont(){play()}
+window.cont=cont;
+$('#play').onclick=()=>playing?pause():play();
+function jump(t){T=t;if(free)blend={from:{...cam},t:0};free=null;setHeld(false);playing=true;setPlayIcon()}
+window.jump=jump;
+function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+window.toast=toast;
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();playing?pause():play()}});
+// ---------- pointer: pan / zoom when exploring ----------
+const ptrs=new Map();let pinch=null;
+function takeControl(){if(!free){free={...cam};pause()}}
+cv.addEventListener('pointerdown',e=>{if(!started)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:(free||cam).z}}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);const cur={x:e.clientX,y:e.clientY};
+  if(Math.hypot(cur.x-prev.x,cur.y-prev.y)<.5)return;takeControl();
+  if(ptrs.size===1){const a=unproject(prev.x,prev.y,free),b=unproject(cur.x,cur.y,free);free.x+=a.x-b.x;free.y+=a.y-b.y}
+  ptrs.set(e.pointerId,cur);
+  if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch.z+Math.log2(d/pinch.d))}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)cv.classList.remove('drag')};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function zoomAt(sx,sy,z){const before=unproject(sx,sy,free);free.z=clamp(z,1.5,18.5);const after=unproject(sx,sy,free);free.x+=before.x-after.x;free.y+=before.y-after.y}
+cv.addEventListener('wheel',e=>{if(!started)return;e.preventDefault();takeControl();zoomAt(e.clientX,e.clientY,free.z-e.deltaY*(e.ctrlKey?.012:.0025))},{passive:false});
+cv.addEventListener('dblclick',e=>{if(!started)return;takeControl();zoomAt(e.clientX,e.clientY,free.z+1)});
+
+
+// ---------- real base map (MapLibre + OpenFreeMap) ----------
+let BASE=null,BASE_ON=false;
+const QS=new URLSearchParams(location.search);
+const STYLE_URL=QS.get('style')||'https://tiles.openfreemap.org/styles/liberty';
+function tidyStyle(){try{for(const l of BASE.getStyle().layers){if(/poi|aeroway_runway_label|housenumber/.test(l.id))BASE.setLayoutProperty(l.id,'visibility','none')}}catch(e){}}
+function initBase(){
+  if(QS.has('own')||typeof maplibregl==='undefined')return Promise.resolve(false);
+  return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;clearTimeout(to);res(v)}};const to=setTimeout(()=>fin(false),12000);
+    try{BASE=new maplibregl.Map({container:'base',style:STYLE_URL,interactive:false,attributionControl:false,minZoom:-2,maxZoom:19,fadeDuration:0,center:[-100,32],zoom:2});
+      BASE.on('load',()=>{tidyStyle();fin(true)});BASE.on('error',e=>{if(!BASE.loaded()&&e&&e.error&&/style/i.test(String(e.error.message||'')))fin(false)})}
+    catch(e){fin(false)}});
+}
+let lastSync='';
+function syncBase(){
+  if(!BASE_ON)return;
+  const c=unproject(W/2,H/2),lon=c.x*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*c.y)))/RAD;
+  const key=lon.toFixed(7)+lat.toFixed(7)+cam.z.toFixed(4)+cam.b.toFixed(3)+W+'x'+H;
+  if(key===lastSync)return;lastSync=key;
+  BASE.jumpTo({center:[lon,lat],zoom:cam.z-1,bearing:cam.b});
+  try{BASE.redraw()}catch(e){}
+}
+
+// ---------- loop ----------
+const HOLDS=SC.filter(s=>s.hold).map(s=>s.t0+s.d-1e-4);
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-lastNow)/1000||0);lastNow=now;
+  if(!D)return;
+  if(playing){const prev=T;T=Math.min(TOTAL,T+dt);
+    for(const h of HOLDS){if(prev<h&&T>=h){T=h;playing=false;setHeld(true);setPlayIcon();break}}
+    if(T>=TOTAL){T=TOTAL;playing=false;setHeld(true);setPlayIcon()}}
+  if(!occS)occS={...occ};for(const k of ['l','t','r','b'])occS[k]+=(occ[k]-occS[k])*Math.min(1,dt*5);
+  const fyT=occS.t+(H-occS.t-occS.b)/2,fxT=occS.l+(W-occS.l-occS.r)/2;
+  if(FYs===null){FYs={x:fxT,y:fyT}}FYs.x+=(fxT-FYs.x)*Math.min(1,dt*6);FYs.y+=(fyT-FYs.y)*Math.min(1,dt*6);FX=FYs.x;FY=FYs.y;
+  buildCams();
+  let tc=camFor(T);
+  if(free)cam=free;else if(blend){blend.t+=dt/.8;cam=blend.t>=1?tc:mixCam(blend.from,tc,easeIO(blend.t));if(blend.t>=1)blend=null}else cam=tc;
+  const st=stateAt(T),{s}=sceneAt(T),z=cam.z;
+  if(BASE_ON){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);syncBase()}else{drawMap();drawLabels()}
+  drawRoute(G.f1,G.f1P,st.legs.f1,st.show.f1,'air',st.draw);
+  drawRoute(G.f2,G.f2P,st.legs.f2,st.show.f2,'air',st.draw);
+  drawRoute(G.drvLV,G.drvLVP,st.legs.drvLV,st.show.drvLV,'car',st.draw);
+  if(st.show.heli)drawRoute(G.heli,G.heliP,st.legs.heli,st.show.heli*ss(6,7,z),'heli');
+  if(st.show.drvLA)drawRoute(G.drvLA,G.drvLAP,st.legs.drvLA,st.show.drvLA*ss(9.4,10.4,z),'car');
+  if(st.show.drvBH)drawRoute(G.drvBH,G.drvBHP,st.legs.drvBH,st.show.drvBH*ss(9.4,10.4,z),'car');
+  if(st.show.drvFW)drawRoute(G.drvFW,G.drvFWP,st.legs.drvFW,st.show.drvFW*ss(8.4,9.4,z),'car');
+  const lz=ss(4,4.6,z);
+  pinAirport('GRU',P.GRU,1,1);pinAirport('DFW',P.DFW,1,1);pinAirport('LAX',P.LAX,1,lz);pinAirport('LAS',P.LAS,1,lz);
+  const hz=ss(9.4,10.4,z);
+  for(const k of ['SHU','MAY','ARIA','DRO'])hotelPin(P[k],HT[k][2],st.hot[k]*hz);
+  for(const k in SPOTS){const s2=SPOTS[k],a=st.spots[k]*ss(s2[3]-.4,s2[3]+.2,z)*(1-ss(s2[4]-.2,s2[4]+.4,z));spot(sp(k),s2[0],a,s2[5])}
+  if(st.car){const q=project(st.car.x,st.car.y);drawCar(q.x,q.y,st.car.h,st.car.a)}
+  if(st.heli){const q=project(st.heli.x,st.heli.y);drawHeli(q.x,q.y,st.heli.h,st.heli.a,now/1000)}
+  if(st.plane){const q=project(st.plane.x,st.plane.y);drawPlane(q.x,q.y,st.plane.h,st.plane.alt,st.plane.a)}
+  callout(st.callout);
+  setCard(s.card);setClock(st.clock);setChips(s.ch);
+  $('#prog i').style.width=(100*T/TOTAL)+'%';
+}
+
+// ---------- boot ----------
+async function load(){
+  const bar=$('#ldBar'),txt=$('#ldTxt');
+  bar.style.width='30%';txt.textContent='Carregando o mapa…';
+  BASE_ON=await initBase();
+  if(BASE_ON){bar.style.width='90%';D={};buildTrip()}
+  else{
+  if(BASE){try{BASE.remove()}catch(e){}BASE=null}
+  try{
+    const r=await fetch('data.json');const len=+r.headers.get('content-length')||1012643;
+    let txtData;
+    if(r.body&&r.body.getReader){const rd=r.body.getReader();const parts=[];let got=0;
+      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const pc=Math.min(99,Math.round(100*got/Math.max(len,got)));bar.style.width=pc+'%';txt.textContent=`Preparando o mapa… ${pc}%`}
+      const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}txtData=new TextDecoder().decode(all);
+    }else txtData=await r.text();
+    D=JSON.parse(txtData);
+  }catch(e){txt.textContent='Não consegui carregar o mapa. Recarregue a página.';return}
+  build();
+  }
+  resize();setCard('intro');bar.style.width='100%';txt.textContent='Mapa pronto';window.__ready=1;
+  const go=$('#go');go.style.display='block';
+  go.onclick=()=>{$('#start').classList.add('hide');started=true;T=0;playing=true;setPlayIcon()};
+  const q=new URLSearchParams(location.search);
+  if(q.has('t')){$('#start').classList.add('hide');started=true;T=+q.get('t');playing=q.has('play');if(!playing)setHeld(true);setPlayIcon()}
+}
+setPlayIcon();resize();requestAnimationFrame(frame);load();
+
+</script>
+</body>
+</html>
